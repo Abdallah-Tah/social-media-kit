@@ -16,6 +16,7 @@ from pathlib import Path
 
 import requests
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from agent.editorial.delivery import locked, save_json
 from agent.editorial.release_validation import validate_release
 

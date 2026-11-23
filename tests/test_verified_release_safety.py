@@ -371,3 +371,20 @@ def test_owner_transport_rejects_wrong_chat(monkeypatch):
     monkeypatch.setattr(owner_receipt.requests,'post',Mock(return_value=response))
     with pytest.raises(delivery.DeliveryHeld,match='INVALID'):
         owner_receipt.send_owner({'chat_id':owner_receipt.OWNER_ID,'text':'test'})
+
+
+
+@pytest.mark.parametrize('script',['automatic_cycle.py','automatic_release.py','controlled_release.py',
+    'facebook_from_article.py','telegram_release_approval.py','telegram_poster.py','verify_live_page.py'])
+def test_release_cli_imports_without_pythonpath(script,tmp_path):
+    import subprocess
+    import sys
+    # automatic_cycle has no argument parser; importing its public cycle is checked
+    # elsewhere. Its normal entry point must never run as a help smoke test.
+    if script=='automatic_cycle.py':
+        command=[sys.executable,'-I','-c',
+            "import sys; sys.path.insert(0,"+repr(str(Path(__file__).resolve().parents[1]))+"); from scripts.automatic_cycle import cycle"]
+    else:
+        command=[sys.executable,'-I',str(Path(__file__).resolve().parents[1]/'scripts'/script),'--help']
+    result=subprocess.run(command,cwd=tmp_path,capture_output=True,text=True,timeout=15)
+    assert result.returncode==0,result.stderr
