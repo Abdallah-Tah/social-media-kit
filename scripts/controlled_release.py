@@ -1,4 +1,4 @@
-"""Publish one explicitly authorized, fully verified SMKit pilot revision."""
+"""Release an exact verified revision through a durable, resumable journal."""
 from __future__ import annotations
 
 import argparse
@@ -11,109 +11,86 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from agent.editorial.delivery import locked, save_json
+from agent.editorial.release_validation import validate_release
+from agent.editorial.verification import content_hash
 from scripts.blog_publisher import load_credentials
 
 
-def fail(reason: str) -> None:
-    raise SystemExit(f"HELD [{reason}]")
+def fail(reason):
+    raise SystemExit(f'HELD [{reason}]')
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("result_directory", type=Path)
-    parser.add_argument("--confirm-single-publication", action="store_true", required=True)
-    args = parser.parse_args()
-
-    result_path = args.result_directory / "result.json"
-    draft_path = args.result_directory / "draft.json"
-    if not result_path.is_file() or not draft_path.is_file():
-        fail("CONTROLLED_ARTIFACT_MISSING")
-
-    result = json.loads(result_path.read_text(encoding="utf-8"))
-    draft = json.loads(draft_path.read_text(encoding="utf-8"))
-    required = {
-        "status": "READY_FOR_EDITORIAL_REVIEW",
-        "editorial_status": "EDITORIAL_CHECKS_PASSED",
-    }
-    if any(result.get(key) != value for key, value in required.items()):
-        fail("CONTROLLED_GATE_INCOMPLETE")
-    if result.get("claim_review", {}).get("status") != "CLAIM_REVIEW_PASSED":
-        fail("CONTROLLED_CLAIM_REVIEW_INCOMPLETE")
-    code_status = result.get("code_status")
-    if code_status == "NOT_APPLICABLE":
-        if not str(result.get("code_decision", "")).strip():
-            fail("CONTROLLED_CODE_DECISION_MISSING")
-    elif code_status != "CODE_VERIFIED":
-        fail("CONTROLLED_CODE_GATE_INCOMPLETE")
-    if result.get("reason_codes"):
-        fail("CONTROLLED_REASON_CODES_PRESENT")
-
-    title = str(draft.get("title", "")).strip()
-    body = str(draft.get("body", "")).strip()
-    if not title or not body or re.search(r"^#\s+", body, re.MULTILINE):
-        fail("CONTROLLED_DRAFT_INVALID")
-    from agent.editorial.editorial_gate import evaluate_editorial
-    evidence_path = args.result_directory / 'evidence.json'
-    if not evidence_path.is_file():
-        fail('CONTROLLED_READER_VALUE_EVIDENCE_MISSING')
-    editorial = evaluate_editorial(json.loads(evidence_path.read_text()), str(draft['title']), str(draft['body']))
-    if editorial['status'] != 'EDITORIAL_CHECKS_PASSED':
-        fail('CONTROLLED_CURRENT_EDITORIAL_GATE_FAILED')
-
-    api_url, api_token = load_credentials()
-    if not api_url or not api_token:
-        fail("CONTROLLED_CREDENTIALS_MISSING")
-    headers = {
-        "Authorization": f"Bearer {api_token}",
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-    }
-    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
-    with requests.Session() as session:
-        session.trust_env = False
-        created = session.post(
-            api_url.rstrip("/") + "/projects",
-            headers=headers,
-            json={"title": title, "slug": slug, "body": body, "status": "draft", "publish": False},
-            timeout=30,
-        )
-        if created.status_code not in (200, 201):
-            details = created.json().get("errors", {}) if "application/json" in created.headers.get("Content-Type", "") else {}
-            print(json.dumps({"status_code": created.status_code, "errors": details}, indent=2))
-            fail("CONTROLLED_DRAFT_API_FAILED")
-        post = created.json().get("data", {})
-        post_id = post.get("id")
-        content_hash = post.get("content_hash")
-        if not post_id or not re.fullmatch(r"[a-f0-9]{64}", str(content_hash)):
-            fail("CONTROLLED_REVISION_MISSING")
-
-        record_hash = hashlib.sha256(result_path.read_bytes()).hexdigest()
-        approved = session.post(
-            api_url.rstrip("/") + f"/posts/{post_id}/approve",
-            headers=headers,
-            json={"content_hash": content_hash, "editorial_record_hash": record_hash},
-            timeout=30,
-        )
-        if approved.status_code != 200:
-            fail("CONTROLLED_APPROVAL_FAILED")
-        published = session.post(
-            api_url.rstrip("/") + f"/posts/{post_id}/publish",
-            headers=headers,
-            json={"content_hash": content_hash},
-            timeout=30,
-        )
-        if published.status_code != 200:
-            fail("CONTROLLED_PUBLICATION_FAILED")
-
-    print(json.dumps({
-        "status": "PUBLISHED_PENDING_LIVE_VERIFICATION",
-        "id": post_id,
-        "title": title,
-        "slug": slug,
-        "content_hash": content_hash,
-        "editorial_record_hash": record_hash,
-    }, indent=2))
+def release(directory):
+    directory=Path(directory).resolve()
+    try:
+        draft,result=validate_release(directory)
+    except (ValueError,FileNotFoundError,KeyError) as error:
+        fail(str(error) if isinstance(error,ValueError) else 'CONTROLLED_ARTIFACT_MISSING')
+    title,body=draft['title'].strip(),draft['body'].strip()
+    revision=content_hash(title,body)
+    journal=directory/'release-journal.json'
+    with locked(journal):
+        artifacts={name:hashlib.sha256((directory/name).read_bytes()).hexdigest() for name in ('draft.json','result.json','evidence.json')}
+        state=json.loads(journal.read_text()) if journal.exists() else {'status':'NEW','revision_hash':revision,'artifact_hashes':artifacts}
+        if state.get('artifact_hashes')!=artifacts: fail('CONTROLLED_ARTIFACT_CHANGED')
+        if state.get('revision_hash')!=revision: fail('CONTROLLED_JOURNAL_REVISION_CHANGED')
+        if state['status']=='PUBLISHED': return state['publication']
+        if state['status']=='CREATING': fail('CONTROLLED_CREATE_RECONCILIATION_REQUIRED')
+        if state['status']=='NEW':
+            try: validate_release(directory,fresh=True)
+            except ValueError as error: fail(str(error))
+        api_url,api_token=load_credentials()
+        if not api_url or not api_token: fail('CONTROLLED_CREDENTIALS_MISSING')
+        headers={'Authorization':'Bearer '+api_token,'Accept':'application/json'}
+        slug=re.sub(r'[^a-z0-9]+','-',title.lower()).strip('-')
+        record_hash=hashlib.sha256((directory/'result.json').read_bytes()).hexdigest()
+        with requests.Session() as session:
+            session.trust_env=False
+            try:
+                if state['status']=='NEW':
+                    from agent.editorial.automatic import reserve_day
+                    reserve_day(revision)
+                    state['status']='CREATING';save_json(journal,state)
+                    response=session.post(api_url.rstrip('/')+'/projects',headers=headers,
+                        json={'title':title,'slug':slug,'body':body,'status':'draft','publish':False},timeout=(5,30))
+                    if response.status_code not in (200,201): fail('CONTROLLED_CREATE_RECONCILIATION_REQUIRED')
+                    post=response.json().get('data',{})
+                    if not post.get('id'): fail('CONTROLLED_CREATE_RECONCILIATION_REQUIRED')
+                    state.update(status='DRAFT_CREATED',post_id=post['id'],api_hash=post.get('content_hash'))
+                    save_json(journal,state)
+                if state.get('api_hash')!=revision: fail('CONTROLLED_API_REVISION_MISMATCH')
+                post_id=state['post_id']
+                if state['status']=='PUBLISHING':
+                    response=session.get(api_url.rstrip('/')+f'/posts/{post_id}',headers=headers,timeout=(5,20))
+                    post=response.json().get('data',{}) if response.status_code==200 else {}
+                    if post.get('content_hash')!=revision or not (post.get('status')=='published' or post.get('published') is True):
+                        fail('CONTROLLED_PUBLISH_RECONCILIATION_REQUIRED')
+                else:
+                    approved=session.post(api_url.rstrip('/')+f'/posts/{post_id}/approve',headers=headers,
+                        json={'content_hash':revision,'editorial_record_hash':record_hash},timeout=(5,30))
+                    if approved.status_code!=200: fail('CONTROLLED_APPROVAL_FAILED')
+                    from agent.editorial.automatic import reserve_day
+                    reserve_day(revision)
+                    state['status']='PUBLISHING';save_json(journal,state)
+                    published=session.post(api_url.rstrip('/')+f'/posts/{post_id}/publish',headers=headers,
+                        json={'content_hash':revision},timeout=(5,30))
+                    if published.status_code!=200: fail('CONTROLLED_PUBLISH_RECONCILIATION_REQUIRED')
+            except requests.RequestException:
+                fail('CONTROLLED_REMOTE_OUTCOME_UNCERTAIN')
+        publication={'status':'PUBLISHED_PENDING_LIVE_VERIFICATION','id':post_id,'title':title,
+            'slug':slug,'content_hash':revision,'draft_revision_hash':result['revision_hash'],
+            'editorial_record_hash':record_hash}
+        state.update(status='PUBLISHED',publication=publication);save_json(journal,state)
+        return publication
 
 
-if __name__ == "__main__":
-    main()
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('result_directory',type=Path)
+    parser.add_argument('--confirm-single-publication',action='store_true',required=True)
+    args=parser.parse_args()
+    print(json.dumps(release(args.result_directory),indent=2))
+
+
+if __name__=='__main__': main()

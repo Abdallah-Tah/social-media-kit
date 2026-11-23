@@ -1,0 +1,79 @@
+Build With Abdallah — verified daily automatic posting
+
+LOCAL IMPLEMENTATION. Not deployed or enabled on the Raspberry Pi.
+Owner selected fully automatic posting after all verification gates pass,
+limited to one release per America/New_York calendar day. Kirada continues
+using its separate Telegram approval workflow.
+
+Entry point: python -m scripts.automatic_cycle
+Policy example: config/automatic.example.json (disabled).
+Actual private policy: ~/.config/social-media-kit/automatic.json, mode 0600.
+The enabled policy pins the website, Facebook Page and Telegram destination.
+Every confirmed automatic publication sends a separate private Telegram receipt
+ to owner 7520899464, including title, website/Facebook links when confirmed,
+ channel status and a release reference. Partial publications send a held alert.
+ A missing owner receipt holds subsequent new releases; recovery resends no
+ already-confirmed public post. Notification outboxes prevent blind retries.
+ The owner can request `Rollback <release-id>` in Telegram. The local request
+ handler authenticates the owner, records an idempotent request and pauses
+ automatic/manual release paths under the automatic policy. This requests
+ rollback review; it does not immediately delete public posts. Live routing must
+ be installed from config/taco-automatic-routing.txt during approved deployment.
+
+The existing smkit-review agent prepares drafts only. Deterministic Python
+code validates and authorizes the exact artifacts; it does not fabricate
+Telegram approval or open the quarantined legacy publication routes.
+
+Required gates: current primary-source evidence; completed claim review bound
+to the exact draft/evidence; editorial reader-value checks; executable-example
+coverage and successful code checks; current evidence/claim review for new
+releases; website revision confirmation; visible browser-rendered article body,
+title and canonical checks; outbound link checks; channel delivery receipts.
+
+Website creation/publication and social delivery use durable journals. Lost
+responses never trigger blind reposting. An uncertain outcome holds the run
+for reconciliation. Frozen payloads and immutable artifact hashes prevent a
+retry from changing the approved content. An approved human release can resume
+after the decision deadline if approval originally occurred before expiry.
+
+The daily reservation is shared by website/Facebook/Telegram and existing human
+release paths when this policy is enabled. Delayed deliveries also reserve the
+current day. A completed historical release counts toward the daily cap.
+Unfinished older approvals/publications hold automatic startup; they must be
+reconciled, never silently discarded or automatically approved.
+
+Verification performed locally:
+- Focused editorial, quarantine, approval, browser and automatic release tests.
+- Lost-response, exact-revision, durable delivery, one-per-day, recovery and
+  destination-scope regression tests; no real posts or owner messages sent.
+- React dashboard production build and Python static analysis.
+- Wheel installed outside source checkout; imports, bundled default config,
+  profile and skill, disabled CLI and absence of secrets/runtime data checked.
+- Read-only headless Chrome verification of an existing public article passed.
+- Broader regression suite still contains legacy tests expecting publication
+  through quarantined routes. These do not justify reopening those routes.
+
+Activation requires explicit owner deployment approval under the owner's
+standing deployment preference. Before activation:
+1. Review the local patch and preserve the Pi's existing dirty source/runtime
+   changes in Git history. Do not reset, overwrite or stash away active guards.
+2. Deploy through the existing production checkout and approved Git branch,
+   preserving credentials and runtime state. No extra production release copies.
+3. Install only required Python dependencies, optional browser dependencies in
+   the browser environment, and build the existing dashboard if used.
+4. Reconcile all historical unfinished releases against website/channel receipts.
+5. Install the owner-scoped private policy and run preflight. A held result must
+   be investigated; never force or fabricate successful verification records.
+6. Add the owner-only request routing from config/taco-automatic-routing.txt
+   to the existing Taco Telegram instructions; verify trusted sender metadata,
+   owner receipts, failed delivery handling and rollback pause locally first.
+   Replace the existing SMKit review-only job (925a1827-2e6d-4ffb-aa64-f37c170d7588)
+   with the deterministic cycle command in the same checkout, retaining the
+   existing America/New_York check windows. Inspect actual scheduler schema
+   before editing it. Do not add an overlapping second publisher job.
+7. Run a controlled first cycle after all gates and daily budget permit it;
+   verify public website/Facebook and Telegram receipts. Do not send a throwaway
+   public test post. Leave Kirada and its schedule/approval configuration intact.
+
+Files: full-fixed-test-results.txt/xml; live-browser-test-results.json;
+wheel-build-results.txt; frontend-build-results.txt; local-fix.patch.

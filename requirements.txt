@@ -7,3 +7,7 @@ Pillow>=11.0.0            # social card / logo / banner generation (avoids 10.x 
 # No SDK is required for the LLM layer — Claude, OpenAI, and Ollama are all
 # called over plain HTTP. python-dotenv is NOT required; we ship a tiny .env
 # loader in agent/config.py.
+
+beautifulsoup4>=4.12
+lxml>=5.0
+markdown-it-py>=3.0

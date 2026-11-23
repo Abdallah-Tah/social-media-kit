@@ -1,6 +1,23 @@
 # SMKit operating instructions
 
-## Active user direction: publishing quarantine (2026-09-12)
+## Owner-approved automatic release (2026-11-22)
+
+The owner approved deployment of the verified automatic path, limited to one
+Build With Abdallah release per America/New_York calendar day. This is an
+explicit exception to the older human-approval-only pilot instructions below.
+Only `python3 -m scripts.automatic_cycle` may orchestrate scheduled publication,
+using its private owner-scoped policy and durable journals. All legacy routes
+remain quarantined; do not change `scripts/publication_guard.py` or dry_run.
+The smkit-review LLM worker prepares drafts only and never publishes, approves,
+distributes or sends owner messages itself. Deterministic code enforces evidence,
+claim, code, editorial, live-browser, destination, daily-budget and delivery gates.
+Every confirmed automatic release sends a private owner Telegram receipt. A
+failed receipt or uncertain delivery holds new releases for reconciliation.
+Follow `config/taco-automatic-routing.txt` for owner-only rollback requests.
+Requests pause posting for review; they do not themselves delete public posts.
+Kirada remains a separate per-post Telegram approval workflow.
+
+## Historical direction: legacy publishing quarantine (2026-09-12)
 
 Keep collection, research and local drafting available. Do not enable automatic
 blog or social publication while verification gates are being implemented.

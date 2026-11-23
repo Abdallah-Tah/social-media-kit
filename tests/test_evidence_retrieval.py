@@ -1,5 +1,6 @@
 """Tests for Stage 7C.7 — bounded evidence retrieval."""
 import json
+import datetime as dt
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -144,7 +145,7 @@ class TestCache:
             "https://example.com": {
                 "url": "https://example.com",
                 "content": "Test",
-                "fetched_at": "2026-07-29T00:00:00Z",
+                "fetched_at": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "status": 200,
             }
         }
@@ -185,7 +186,7 @@ class TestRetrieveEvidence:
         mock_fetch.return_value = {
             "url": "https://example.com",
             "content": "Evidence",
-            "fetched_at": "2026-07-29T00:00:00Z",
+            "fetched_at": dt.datetime.now(dt.timezone.utc).isoformat(),
             "status": 200,
         }
         candidates = [sample_candidate.copy() for _ in range(5)]
@@ -203,7 +204,7 @@ class TestRetrieveEvidence:
             return {
                 "url": url,
                 "content": f"Content for {url}",
-                "fetched_at": "2026-07-29T00:00:00Z",
+                "fetched_at": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "status": 200,
             }
         mock_fetch.side_effect = fetch_side_effect
@@ -213,7 +214,7 @@ class TestRetrieveEvidence:
             "https://openai.com/blog/gpt-5": {
                 "url": "https://openai.com/blog/gpt-5",
                 "content": "Cached content",
-                "fetched_at": "2026-07-29T00:00:00Z",
+                "fetched_at": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "status": 200,
             }
         }
@@ -236,7 +237,7 @@ class TestRetrieveEvidence:
         mock_fetch.return_value = {
             "url": "https://openai.com/docs",
             "content": "GPT-5 documentation with API details and benchmarks showing 2x performance.",
-            "fetched_at": "2026-07-29T00:00:00Z",
+            "fetched_at": dt.datetime.now(dt.timezone.utc).isoformat(),
             "status": 200,
         }
         result = retrieve_evidence_for_candidates([sample_candidate], config)

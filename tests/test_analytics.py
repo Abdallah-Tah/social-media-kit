@@ -157,6 +157,7 @@ if __name__ == "__main__":
 
 def _write_social(dirpath, platform, status, idx=0):
     import json
+    import datetime as dt
     dirpath.mkdir(parents=True, exist_ok=True)
     (dirpath / f"{platform}-{status}-{idx}.json").write_text(json.dumps({
         "draft_id": f"{platform}{status}{idx}",
@@ -164,8 +165,8 @@ def _write_social(dirpath, platform, status, idx=0):
         "status": status,
         "title": "A sufficiently specific title",
         "text": "Body text.",
-        "created_at": "2026-07-27T00:00:00+00:00",
-        "updated_at": "2026-07-27T00:00:00+00:00",
+        "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
     }), encoding="utf-8")
 
 

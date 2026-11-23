@@ -14,8 +14,11 @@ from typing import Any
 import yaml
 
 # Project root = parent of the `agent/` package directory.
-ROOT = Path(__file__).resolve().parent.parent
-CONFIG_DIR = ROOT / "config"
+_SOURCE_ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ.get('SMKIT_WORKSPACE',str(_SOURCE_ROOT if (_SOURCE_ROOT/'config/agent.yaml').exists() else Path.cwd()))).expanduser().resolve()
+CONFIG_DIR = ROOT / 'config'
+if not (CONFIG_DIR/'agent.yaml').exists():
+    CONFIG_DIR = Path(__file__).resolve().parent/'_defaults/config'
 PROFILES_DIR = CONFIG_DIR / "profiles"
 OPENCLAW_SECRETS_PATH = Path(os.path.expanduser("~/.config/openclaw/secrets.env"))
 

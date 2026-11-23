@@ -10,10 +10,12 @@ Setup:
   3. Find the chat id (e.g. @yourchannel or a numeric id)
 """
 import os
+import sys
 import argparse
 import json
 import re
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from urllib.parse import urlparse
 import requests
 
@@ -71,6 +73,7 @@ def _verified_distribution(path):
     record = json.loads(Path(path).read_text(encoding="utf-8"))
     if (record.get("status") != "LIVE_VERIFIED"
             or record.get("distribution_allowed") is not True
+            or record.get('rendered_body_verified') is not True
             or not re.fullmatch(r"[a-f0-9]{64}", str(record.get("revision_hash", "")))):
         raise RuntimeError("HELD [TELEGRAM_LIVE_VERIFICATION_REQUIRED]")
     return record
@@ -112,21 +115,26 @@ def post_message(text, chat_id=None, parse_mode=None, live_verification_path=Non
     if parse_mode:
         payload["parse_mode"] = parse_mode
 
-    try:
-        resp = requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json=payload,
-            timeout=15,
-        )
-        result = resp.json()
-    except requests.RequestException as e:
-        print(f"❌ Telegram request failed: {e}")
-        return None
-    if result.get("ok"):
-        print(f"✅ Posted to Telegram chat {target}")
-        return result
-    print(f"❌ Telegram error: {result}")
-    return None
+    from agent.editorial.delivery import deliver_once, DeliveryHeld
+    from hashlib import sha256
+    if text != f"Published: {verification.get('title')}\n\n{verification['url']}":
+        raise RuntimeError('TELEGRAM_VERIFIED_MESSAGE_MISMATCH')
+    key=sha256((verification['revision_hash']+':'+str(target)+':'+str(thread_id)).encode()).hexdigest()
+    path=Path(os.environ.get('SMKIT_TELEGRAM_STATE_DIR','state/telegram-distribution'))/(key+'.json')
+    def send(frozen):
+        resp=requests.post(f'https://api.telegram.org/bot{token}/sendMessage',json=frozen,timeout=(5,20))
+        data=resp.json()
+        result=data.get('result',{})
+        if not resp.ok or not data.get('ok') or not result.get('message_id'):
+            raise DeliveryHeld('TELEGRAM_RECEIPT_MISSING')
+        if result.get('text')!=frozen['text'] or str(result.get('chat',{}).get('id'))!=str(target):
+            raise DeliveryHeld('TELEGRAM_RECEIPT_MISMATCH')
+        return {'id':str(result['message_id']),'chat_id':str(target)}
+    from agent.editorial.automatic import reserve_day
+    receipt=deliver_once(path,binding={'revision_hash':verification['revision_hash'],'destination':str(target),'thread':str(thread_id)},
+        prepare=lambda:payload,send=send,before_send=lambda:reserve_day(verification['revision_hash']))
+    print(f"✅ Posted to Telegram chat {target}")
+    return {'ok':True,'result':{'message_id':receipt['id']}}
 
 
 def post_photo(image_path, caption="", chat_id=None, parse_mode=None):

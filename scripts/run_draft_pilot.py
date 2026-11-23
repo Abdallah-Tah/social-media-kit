@@ -1,5 +1,4 @@
 """Two historical, source-backed pilot drafts plus one stale-news control. No publishing."""
-import datetime as dt
 import hashlib
 import json
 from pathlib import Path

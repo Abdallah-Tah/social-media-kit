@@ -55,6 +55,7 @@ def _verified_distribution(path):
     record = json.loads(Path(path).read_text(encoding="utf-8"))
     if (record.get("status") != "LIVE_VERIFIED"
             or record.get("distribution_allowed") is not True
+            or record.get('rendered_body_verified') is not True
             or not re.fullmatch(r"[a-f0-9]{64}", str(record.get("revision_hash", "")))):
         raise RuntimeError("HELD [FACEBOOK_LIVE_VERIFICATION_REQUIRED]")
     return record
@@ -85,7 +86,7 @@ def post_text(message, link=None, live_verification_path=None):
     if link:
         data["link"] = link
 
-    resp = requests.post(url, data=data)
+    resp = requests.post(url, data=data, timeout=(5, 25))
     result = resp.json()
 
     if resp.ok and "id" in result:
@@ -94,6 +95,20 @@ def post_text(message, link=None, live_verification_path=None):
     else:
         print(f"❌ Facebook error: {json.dumps(result, indent=2)}")
         return None
+
+
+def verify_post(post_id, message):
+    """Read back the exact Page and message before recording delivery."""
+    if not str(post_id).startswith(FB_PAGE_ID+'_'):
+        raise RuntimeError('FACEBOOK_DESTINATION_MISMATCH')
+    response=requests.get(f'https://graph.facebook.com/{FB_GRAPH_VERSION}/{post_id}',
+        params={'fields':'id,message,from'},headers={'Authorization':'Bearer '+FB_PAGE_TOKEN},timeout=(5,20))
+    data=response.json()
+    if (not response.ok or data.get('id')!=post_id
+            or data.get('from',{}).get('id')!=FB_PAGE_ID
+            or data.get('message','').strip()!=_strip_md(message).strip()):
+        raise RuntimeError('FACEBOOK_READBACK_MISMATCH')
+    return True
 
 
 def post_photo(image_path, caption="", link=None):

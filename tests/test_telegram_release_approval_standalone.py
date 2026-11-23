@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,6 +26,12 @@ class ApprovalValidationTests(unittest.TestCase):
             "reason_codes": [],
             "claim_review": {"status": "CLAIM_REVIEW_PASSED"},
         }))
+        evidence=json.loads((directory/'evidence.json').read_text())
+        result=json.loads((directory/'result.json').read_text())
+        result['revision_hash']=content_hash('Verified brief',body)
+        result['claim_review'].update(revision_hash=result['revision_hash'],
+            evidence_sha256=hashlib.sha256(json.dumps(evidence,sort_keys=True).encode()).hexdigest())
+        (directory/'result.json').write_text(json.dumps(result))
         self.addCleanup(temp.cleanup)
         return directory
 
@@ -53,7 +60,7 @@ class ApprovalValidationTests(unittest.TestCase):
         (directory/'evidence.json').unlink()
         with patch('sys.argv',['controlled_release',str(directory),'--confirm-single-publication']), patch.object(controlled,'load_credentials') as credentials:
             with self.assertRaises(SystemExit) as raised: controlled.main()
-            self.assertIn('CONTROLLED_READER_VALUE_EVIDENCE_MISSING',str(raised.exception))
+            self.assertIn('CONTROLLED_ARTIFACT_MISSING',str(raised.exception))
             credentials.assert_not_called()
     def test_controlled_gate_accepts_exact_revision_with_trailing_newline(self):
         directory=self.candidate()
@@ -62,7 +69,11 @@ class ApprovalValidationTests(unittest.TestCase):
         evidence=json.loads((directory/'evidence.json').read_text())
         evidence['reader_value']['revision_hash']=content_hash(draft['title'],draft['body'])
         (directory/'evidence.json').write_text(json.dumps(evidence))
-        with patch('sys.argv',['controlled_release',str(directory),'--confirm-single-publication']), patch.object(controlled,'load_credentials',return_value=('','')):
+        result=json.loads((directory/'result.json').read_text())
+        result['revision_hash']=content_hash(draft['title'],draft['body'])
+        result['claim_review'].update(revision_hash=result['revision_hash'],evidence_sha256=hashlib.sha256(json.dumps(evidence,sort_keys=True).encode()).hexdigest())
+        (directory/'result.json').write_text(json.dumps(result))
+        with patch('sys.argv',['controlled_release',str(directory),'--confirm-single-publication']), patch('scripts.controlled_release.validate_release',return_value=(draft,result)), patch.object(controlled,'load_credentials',return_value=('','')):
             with self.assertRaises(SystemExit) as raised: controlled.main()
             self.assertIn('CONTROLLED_CREDENTIALS_MISSING',str(raised.exception))
 

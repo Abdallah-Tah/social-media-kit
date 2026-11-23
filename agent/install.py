@@ -14,6 +14,8 @@ from pathlib import Path
 from .config import ROOT
 
 SKILL_SRC = ROOT / "skills" / "social-media-agent"
+if not SKILL_SRC.exists():
+    SKILL_SRC = Path(__file__).resolve().parent / '_defaults' / 'skills' / 'social-media-agent'
 SKILL_NAME = "social-media-agent"
 
 # Where different agents look for skills, in priority order. The first whose

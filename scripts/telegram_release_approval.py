@@ -16,7 +16,10 @@ from pathlib import Path
 
 import requests
 
-ROOT = Path(__file__).resolve().parents[1]
+from agent.editorial.delivery import locked, save_json
+from agent.editorial.release_validation import validate_release
+
+from agent.config import ROOT
 STATE_DIR = ROOT / "state" / "release-approvals"
 BROWSER_PYTHON = Path("/home/abdaltm86/.local/share/smkit-browser-venv/bin/python")
 OWNER_ID = "7520899464"
@@ -83,6 +86,10 @@ def validate_candidate(directory: Path) -> tuple[dict, dict]:
         fail("APPROVAL_CURRENT_EDITORIAL_GATE_FAILED")
     if not str(draft.get("title", "")).strip() or not str(draft.get("body", "")).strip():
         fail("APPROVAL_DRAFT_INVALID")
+    try:
+        validate_release(directory)
+    except ValueError as error:
+        fail(str(error))
     return draft, result
 
 
@@ -93,11 +100,7 @@ def state_path(request_id: str) -> Path:
 
 
 def save(path: Path, record: dict) -> None:
-    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-    temporary = path.with_suffix(".new")
-    temporary.write_text(json.dumps(record, indent=2, sort_keys=True), encoding="utf-8")
-    temporary.chmod(0o600)
-    os.replace(temporary, path)
+    save_json(path, record)
 
 
 def links_from_body(body: str) -> list[str]:
@@ -151,6 +154,7 @@ def request_review(directory: Path, hours: int, dry_run: bool) -> None:
         "result_directory": str(directory.relative_to(ROOT)),
         "draft_sha256": digest(directory / "draft.json"),
         "result_sha256": digest(directory / "result.json"),
+        "evidence_sha256": digest(directory / "evidence.json"),
         "candidate_revision_hash": result.get("revision_hash"),
         "title": str(draft["title"]).strip(),
         "requested_at": iso(now()),
@@ -166,15 +170,27 @@ def request_review(directory: Path, hours: int, dry_run: bool) -> None:
         {"text": "⏸ Hold", "callback_data": f"smkit:hold:{request_id}"},
         {"text": "❌ Reject", "callback_data": f"smkit:reject:{request_id}"},
     ]]
-    sent = telegram("sendMessage", {
-        "chat_id": OWNER_ID,
-        "text": text,
-        "disable_web_page_preview": True,
-        "reply_markup": {"inline_keyboard": buttons},
-    })
-    record["telegram_message_id"] = sent["result"]["message_id"]
-    save(state_path(request_id), record)
-    print(json.dumps({"status": "PENDING", "request_id": request_id}, indent=2))
+    with locked(STATE_DIR / 'request-index.json'):
+        for candidate in STATE_DIR.glob('*.json'):
+            old=json.loads(candidate.read_text())
+            if old.get('candidate_revision_hash')!=record['candidate_revision_hash']:
+                continue
+            if old.get('status') in {'REQUESTING','REVIEW_DELIVERY_UNCERTAIN'}:
+                fail('APPROVAL_DELIVERY_RECONCILIATION_REQUIRED')
+            if old.get('status')=='PENDING' and now()<=dt.datetime.fromisoformat(old['expires_at'].replace('Z','+00:00')):
+                print(json.dumps({'status':'ALREADY_PENDING','request_id':old['request_id']}));return
+        record['status']='REQUESTING'
+        save(state_path(request_id),record)
+        try:
+            sent=telegram('sendMessage',{'chat_id':OWNER_ID,'text':text,
+                'disable_web_page_preview':True,'reply_markup':{'inline_keyboard':buttons}})
+            record.update(status='PENDING',telegram_message_id=sent['result']['message_id'])
+            save(state_path(request_id),record)
+        except (Exception,SystemExit):
+            record['status']='REVIEW_DELIVERY_UNCERTAIN'
+            save(state_path(request_id),record)
+            fail('APPROVAL_DELIVERY_RECONCILIATION_REQUIRED')
+    print(json.dumps({'status':'PENDING','request_id':request_id},indent=2))
 
 
 def load_locked(request_id: str):
@@ -193,8 +209,12 @@ def verify_unchanged(record: dict) -> Path:
     if (digest(directory / "draft.json") != record["draft_sha256"]
             or digest(directory / "result.json") != record["result_sha256"]):
         fail("APPROVAL_ARTIFACT_CHANGED")
+    if record.get('evidence_sha256') and digest(directory/'evidence.json')!=record['evidence_sha256']:
+        fail('APPROVAL_EVIDENCE_CHANGED')
     validate_candidate(directory)
-    if now() > dt.datetime.fromisoformat(record["expires_at"].replace("Z", "+00:00")):
+    approved=record.get('approved_at')
+    valid_prior_approval=approved and dt.datetime.fromisoformat(approved.replace('Z','+00:00'))<=dt.datetime.fromisoformat(record['expires_at'].replace('Z','+00:00'))
+    if not valid_prior_approval and now() > dt.datetime.fromisoformat(record["expires_at"].replace("Z", "+00:00")):
         fail("APPROVAL_EXPIRED")
     return directory
 
@@ -211,14 +231,17 @@ def json_from_output(output: str) -> dict:
 
 
 def run_checked(command: list[str], reason: str) -> str:
-    process = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
+    try:
+        process = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=600)
+    except subprocess.TimeoutExpired:
+        fail(reason+'_TIMEOUT')
     if process.returncode:
         sys.stderr.write(process.stdout + process.stderr)
         fail(reason)
     return process.stdout
 
 
-def publish_and_distribute(record: dict, path: Path, directory: Path) -> dict:
+def publish_and_distribute(record: dict, path: Path, directory: Path, browser_python=None) -> dict:
     if not record.get("publication"):
         output = run_checked([
             sys.executable, str(ROOT / "scripts" / "controlled_release.py"),
@@ -233,10 +256,15 @@ def publish_and_distribute(record: dict, path: Path, directory: Path) -> dict:
 
     publication = record["publication"]
     url = f"https://www.buildwithabdallah.com/tutorials/{publication['slug']}"
+    if record.get('live_verification_path'):
+        cached=json.loads((ROOT/record['live_verification_path']).read_text())
+        if cached.get('rendered_body_verified') is not True:
+            record.pop('live_verification_path',None)
     if not record.get("live_verification_path"):
         output = run_checked([
-            str(BROWSER_PYTHON), str(ROOT / "scripts" / "verify_live_page.py"), url,
+            str(browser_python or BROWSER_PYTHON), str(ROOT / "scripts" / "verify_live_page.py"), url,
             "--title", publication["title"], "--revision-hash", publication["content_hash"],
+            "--draft-path", str(directory/"draft.json"),
         ], "APPROVED_LIVE_VERIFICATION_FAILED")
         match = re.search(r"^Result:\s*(.+)$", output, re.M)
         if not match:
@@ -265,6 +293,7 @@ def publish_and_distribute(record: dict, path: Path, directory: Path) -> dict:
         ], "APPROVED_FACEBOOK_DISTRIBUTION_FAILED")
         result = json_from_output(output)
         record["facebook_distributed"] = result.get("status") in {"DISTRIBUTED", "ALREADY_DISTRIBUTED"}
+        if result.get("id"): record["facebook_post_id"] = result["id"]
         save(path, record)
     if not record.get("telegram_distributed") or not record.get("facebook_distributed"):
         fail("APPROVED_DISTRIBUTION_INCOMPLETE")

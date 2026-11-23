@@ -1,5 +1,5 @@
 """Three dated briefs and one Python tutorial. Produces local drafts only."""
-import datetime as dt, hashlib, json, sys, uuid
+import hashlib, json, sys, uuid
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from agent.editorial.claim_support import fetch_snapshot

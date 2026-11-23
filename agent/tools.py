@@ -468,6 +468,12 @@ class ToolBox:
         if limit_error:
             return limit_error
 
+        if name == 'publish_blog' and tool_input.get('draft_path'):
+            draft_path = Path(tool_input['draft_path']).expanduser().resolve()
+            drafts_root = DRAFTS_DIR.resolve()
+            if drafts_root != draft_path and drafts_root not in draft_path.parents:
+                return f"ERROR: draft_path must be inside {drafts_root}."
+
         if name in PUBLISHING_TOOLS and self.config.dry_run:
             return (
                 f"[DRY RUN] Would call {name} with: "

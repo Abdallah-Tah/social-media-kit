@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "authorization": "owner_verified_daily_release_v1",
+  "max_posts_per_day": 1,
+  "timezone": "America/New_York",
+  "website_host": "www.buildwithabdallah.com",
+  "facebook_page_id": "1101440786392389",
+  "telegram_destination": "-1003948211258",
+  "browser_python": "/home/abdaltm86/.local/share/smkit-browser-venv/bin/python"
+}
