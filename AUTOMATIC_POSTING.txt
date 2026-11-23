@@ -1,6 +1,20 @@
 Build With Abdallah — verified daily automatic posting
 
-LOCAL IMPLEMENTATION. Not deployed or enabled on the Raspberry Pi.
+OWNER-APPROVED DEPLOYMENT: 2026-11-22. Enabled in the existing Raspberry Pi
+checkout on branch deploy/smkit-verified-daily-20261122. Active implementation
+commit: 5319392. The original machine configuration and credentials were preserved.
+The existing SMKit job was replaced in place; no duplicate schedule was created.
+
+Deployment verification: 106 focused local tests, 57 Pi standalone tests,
+read-only browser verification of an existing article, worker invocation, owner
+Telegram delivery, unauthorized rollback rejection and a successful scheduled
+DAILY_LIMIT run. No extra public test post was created. The first eligible
+check after activation is 2026-11-23 06:15 America/New_York.
+
+Five stale approvals were held with originals embedded in their reconciliation
+records. Existing website article 395 was browser-verified and preserved, with
+old social distribution explicitly held rather than replayed. Kirada's approval
+schedule and publisher configuration were not changed.
 Owner selected fully automatic posting after all verification gates pass,
 limited to one release per America/New_York calendar day. Kirada continues
 using its separate Telegram approval workflow.
