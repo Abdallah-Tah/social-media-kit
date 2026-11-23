@@ -14,7 +14,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 
 from agent_journal.db import default_db_path, get_connection

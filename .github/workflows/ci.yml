@@ -27,7 +27,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install -e .
-          pip install pytest
+          pip install pytest ruff
       - name: Build frontend for dashboard tests
         working-directory: frontend
         run: |
@@ -35,6 +35,8 @@ jobs:
           npm run build
       - name: Byte-compile all modules
         run: python -m compileall -q agent scripts
+      - name: Lint (ruff)
+        run: ruff check agent scripts agent_journal
       - name: Run tests
         run: python -m pytest -q
 
@@ -59,3 +61,14 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

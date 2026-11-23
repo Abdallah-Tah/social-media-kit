@@ -20,7 +20,12 @@ system prompt via `agent/prompts.py`).
 
 > The Pitch Agent / World Cup video pipeline was removed after the tournament
 > ended. `remotion/` and `scripts/record_frames.mjs` remain — they still serve the
-> dev-content Shorts driven by `agent/shorts.py`.
+> dev-content Shorts driven by `agent/shorts.py`. `scripts/news_short.py::build_card()`
+> still does `from pitch_agent import html_cards` for its card template — that import
+> is dangling (the package is gone; only `config/pitch_agent.yaml` and
+> `templates/pitch_agent/` survive) and will raise `ModuleNotFoundError` if that code
+> path ever runs. Nothing currently calls it, so it's latent, not live-broken — fix it
+> (point at `templates/pitch_agent/` directly) before wiring `news_short.py` into anything.
 
 ## Console scripts (from `pyproject.toml`)
 
@@ -46,9 +51,40 @@ system prompt via `agent/prompts.py`).
 
 # Render a Remotion composition directly (props.json drives it; --audio optional)
 node remotion/render.mjs --id Short --props <props.json> --out out.mp4 [--audio vo.mp3]
+
+# Lint (ruff; pip install ruff or `pip install -e .[dev]`)
+ruff check agent scripts agent_journal
 ```
 
 **Always invoke Python with `/usr/bin/python3`** for these scripts — the modules expect that interpreter (the shell default differs). Node for Remotion/Playwright is `/home/linuxbrew/.linuxbrew/bin/node`.
+
+```bash
+# frontend/ — the React/TS dashboard UI served by `smkit dashboard` (see below)
+cd frontend
+npm ci
+npm run dev       # Vite dev server
+npm run build     # required before `smkit dashboard` can serve it — outputs frontend/dist
+npm run lint       # oxlint
+npm run test       # vitest run
+```
+
+CI (`.github/workflows/ci.yml`) runs three jobs: the Python matrix (3.10–3.12) byte-compiles
+`agent`/`scripts`, builds the frontend (dashboard tests need `frontend/dist` to exist), lints
+with `ruff`, then runs `pytest`; a separate `frontend` job lints/tests/builds `frontend/` on its
+own; a `secrets-scan` job runs `gitleaks` over the pushed commits.
+
+`[tool.ruff.lint]` in `pyproject.toml` is deliberately narrow (`select = ["E9", "F"]`, i.e.
+syntax errors + pyflakes correctness — no style/import-order rules) since this repo had no prior
+lint history; widen it deliberately, not by accident. `F841` (unused locals) is ignored for now —
+15 pre-existing instances, several of which look like half-wired features (e.g.
+`agent/analytics.py`'s `blog_to_social` timing metric is assigned but never populated) rather
+than pure dead code, so they need a human read of intent before deleting. **If you ever run
+`ruff check --fix` yourself: check for the re-export pattern first** — a name a file imports only
+so a *different* file can do `from .that_module import name` (`agent/editorial/source_confidence.py`
+re-exporting `PRIMARY_KINDS` / `Claim` / `registrable_domain` for `agent/editorial/__init__.py` and
+`tests/test_source_confidence.py` is the exact case that bit this once) looks locally unused to
+ruff and gets silently deleted, breaking the importer. Mark deliberate re-exports with the
+`name as name` self-alias so F401 leaves them alone.
 
 ## Publishing cadence
 
@@ -140,6 +176,30 @@ what actually went wrong.
   with a reason (`unchanged` / `item_limit` / `budget` / `disabled` / `error`).
   Per-run totals: `feed.last_enrichment_stats()`, also echoed in the automation log line.
 
+## Dashboard (`agent/dashboard.py` + `frontend/`)
+
+`smkit dashboard` runs a Python HTTP server (`agent/dashboard.py` and the
+`dashboard_*.py` siblings — analytics, auth, automation, campaigns, connections,
+editorial, feed, intelligence) that both serves an API and hosts the built React/TS
+frontend. It serves static assets from `frontend/dist` and returns an explicit
+`"React frontend build not found"` error (with the fix: `cd frontend && npm ci &&
+npm run build`) if that directory is missing — the frontend is a separate build
+step, not bundled automatically. This is also the process that owns the in-process
+feed-enrichment scheduler described above, so a frontend rebuild has no effect on a
+running dashboard, and neither does a `feed.py`/`agent/intelligence/`/`agent/editorial/`
+change, until the process restarts.
+
+## Content Intelligence engine (`agent/intelligence/`)
+
+Powers the `dashboard_intelligence.py` API surface (not on any cron). `engine.py`
+composes trend signals (`sources.py`), audience pain points (`audience.py`,
+`audience_sources/`), content-gap detection against existing posts
+(`content_gap.py`), newsletter mining, and historical performance
+(`performance.py`, `performance_sources/`) against the BuildWithAbdallah knowledge
+base (`knowledge.py`) into scored `ContentOpportunity` records (`scoring.py`,
+`models.py`). It's a research/reporting layer for what to write next, not a
+publisher — it doesn't post anything itself.
+
 ## Blog content pipeline — article formats (`scripts/content_formats.py`)
 
 The cron lanes (`auto_publish.py` for evergreen tutorials, `news_publish.py` for
@@ -184,6 +244,26 @@ blog article + cover + Facebook/LinkedIn post (`post_kind="roundup"`).
   `MAX_THREAD_POSTS` (8) caps it; over the cap it falls back to one post.
 - Not on cron yet. `--dry-run` prints the article + the exact social post.
 
+## Editorial slots pipeline — dormant, do not wire into live publishing (`agent/editorial/`)
+
+A Phase 1 redesign of the whole admission → format → readiness path, documented in
+`docs/PHASE1_EDITORIAL_DESIGN.md`. It composes existing modules (`feed_authority.py`,
+`feed_clustering.py`, `feed_opportunity.py`, `content_formats.py`) rather than
+duplicating them, and adds slot policy (`slots.py`, backed by
+`config/publishing_slots.yaml`), 5-component source-confidence and editorial-quality
+scoring, saturation windows, and publication-readiness records
+(`readiness.py` → `content/content_decisions.jsonl`).
+
+**It only runs in `shadow`/`replay` mode.** `orchestrator.py` explicitly never
+publishes to the blog or any social platform, sends newsletters/Telegram, or writes
+live history/saturation/format-rotation state — output goes to git-ignored
+`state/editorial/shadow/` or `state/editorial/replay/` only. The master switch is
+`config/publishing_slots.yaml`'s `enabled: false`, and **env `EDITORIAL_SLOTS_ENABLED`
+always overrides the YAML** — it must stay `false`/unset until an explicit,
+approval-gated cadence cutover. Don't flip it, and don't route the live cron lanes
+(`auto_publish.py` / `news_publish.py` / `github_roundup.py`) through it, without that
+explicit instruction.
+
 ## Hard project rules (from `config/taco_rules.md` — enforced, do not violate)
 
 - **Voice:** all voiceover uses the ElevenLabs **"Jarnathan"** voice (`reel_generator.tts` default). edge-tts is emergency fallback only — a video shipped with edge-tts FAILED the bar; re-render it.
@@ -196,3 +276,8 @@ blog article + cover + Facebook/LinkedIn post (`post_kind="roundup"`).
 - **Secrets** live in `config/secrets.env` (gitignored), loaded by `agent.config.load_env()`. The `TELEGRAM_TOKEN` there can drift from the live bot token — the valid bot token is also kept at `~/.telegram-bot-token`.
 - `remotion/public/` is gitignored; the committed brand logo lives in `remotion/assets/` and `render.mjs` copies it into `public/` at render time.
 - Posted-state dedupe files (`content/*_posted.json`, `content/recap_posts.json`) prevent re-posting — the pipelines filter against them.
+- The live LinkedIn path is `scripts/linkedin_poster.py` / `linkedin_org_poster.py` /
+  `linkedin_from_article.py`, gated by `scripts/linkedin_policy.py` and authenticated via
+  `scripts/linkedin_oauth.py`. (Standalone root-level OAuth-debugging scripts from before this
+  path existed — `post_to_linkedin.py`, `post_linkedin_with_token.py`, `post_linkedin_final.py`,
+  `decrypt_linkedin_token.py`, `test_linkedin_token.py` — were removed as unreferenced dead code.)

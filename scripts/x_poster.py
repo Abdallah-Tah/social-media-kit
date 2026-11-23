@@ -7,8 +7,6 @@ Automatically refreshes access tokens when expired.
 Setup: https://developer.x.com/
 """
 import os
-import sys
-import json
 import base64
 import argparse
 import requests
@@ -184,6 +182,11 @@ def post_tweet(text, credentials=None, media_path=None, reply_to=None):
     `reply_to` chains this post under an existing tweet id, which is how a
     thread is built; see `post_thread`.
     """
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/x_poster.py:post_tweet')
     if not credentials:
         credentials = get_credentials()
     if not credentials:
@@ -227,6 +230,11 @@ def post_thread(posts, credentials=None, media_path=None):
     not roll back: the earlier posts are already public, and deleting them would
     destroy a partially-useful thread that can be finished by hand.
     """
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/x_poster.py:post_thread')
     if not posts:
         return {"ids": [], "posted": 0, "error": "no posts"}
     if not credentials:

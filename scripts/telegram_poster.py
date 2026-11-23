@@ -11,6 +11,9 @@ Setup:
 """
 import os
 import argparse
+import json
+import re
+from pathlib import Path
 from urllib.parse import urlparse
 import requests
 
@@ -64,12 +67,31 @@ def _parse_tme_c(raw):
     return chat_id, thread_id
 
 
-def post_message(text, chat_id=None, parse_mode=None):
+def _verified_distribution(path):
+    record = json.loads(Path(path).read_text(encoding="utf-8"))
+    if (record.get("status") != "LIVE_VERIFIED"
+            or record.get("distribution_allowed") is not True
+            or not re.fullmatch(r"[a-f0-9]{64}", str(record.get("revision_hash", "")))):
+        raise RuntimeError("HELD [TELEGRAM_LIVE_VERIFICATION_REQUIRED]")
+    return record
+
+
+def post_message(text, chat_id=None, parse_mode=None, live_verification_path=None):
     """Send a message to a Telegram chat/channel.
 
     parse_mode defaults to None (plain text) — sending as HTML/Markdown by
     default makes messages with `<`, `>`, `&`, or `_` fail to send.
     """
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    if live_verification_path:
+        verification = _verified_distribution(live_verification_path)
+        if verification["url"] not in text:
+            raise RuntimeError("HELD [TELEGRAM_VERIFIED_URL_MISSING]")
+    else:
+        require_publication('scripts/telegram_poster.py:post_message')
     token = _bot_token()
     if not token:
         print("❌ TELEGRAM_BOT_TOKEN not set.")
@@ -109,6 +131,11 @@ def post_message(text, chat_id=None, parse_mode=None):
 
 def post_photo(image_path, caption="", chat_id=None, parse_mode=None):
     """Send a local image to a Telegram chat/channel."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/telegram_poster.py:post_photo')
     token = _bot_token()
     if not token:
         print("❌ TELEGRAM_BOT_TOKEN not set.")
@@ -149,6 +176,11 @@ def post_photo(image_path, caption="", chat_id=None, parse_mode=None):
 
 def post_video(video_path, caption="", chat_id=None, parse_mode=None):
     """Send a local video to a Telegram chat/channel for review."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/telegram_poster.py:post_video')
     token = _bot_token()
     if not token:
         print("❌ TELEGRAM_BOT_TOKEN not set.")
@@ -192,9 +224,10 @@ def main():
     parser = argparse.ArgumentParser(description="Post a message to Telegram")
     parser.add_argument("text", nargs="?", help="Message text")
     parser.add_argument("--chat", "-c", help="Chat/channel id override")
+    parser.add_argument("--live-verification", help="LIVE_VERIFIED result authorizing this exact distribution")
     args = parser.parse_args()
     if args.text:
-        post_message(args.text, chat_id=args.chat)
+        post_message(args.text, chat_id=args.chat, live_verification_path=args.live_verification)
     else:
         parser.print_help()
 

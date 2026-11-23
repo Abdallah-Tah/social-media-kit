@@ -218,7 +218,7 @@ def print_comparison(before: dict, after: dict):
         print(f"{'(none)':>12}")
 
     # Rejection reasons
-    print(f"\n  Rejection reasons:")
+    print("\n  Rejection reasons:")
     all_reasons = set(before["rejection_reasons"].keys()) | set(after["rejection_reasons"].keys())
     for reason in sorted(all_reasons):
         b = before["rejection_reasons"].get(reason, 0)
@@ -226,7 +226,7 @@ def print_comparison(before: dict, after: dict):
         print(f"    {reason:<38} {b:>10} {a:>10}")
 
     # Formats
-    print(f"\n  Formats selected:")
+    print("\n  Formats selected:")
     all_formats = set(before["formats"].keys()) | set(after["formats"].keys())
     for fmt in sorted(all_formats):
         b = before["formats"].get(fmt, 0)
@@ -277,7 +277,7 @@ def print_top_candidates(replay_result: dict, candidates_by_day: dict, top_n: in
         print(f"     Total Score: {total_score}")
         
         # Component breakdown
-        print(f"     Components:")
+        print("     Components:")
         for comp_name in ["primary_source", "corroboration", "domain_authority", "recency", "claim_traceability"]:
             comp = components.get(comp_name, {})
             score = comp.get("score", 0)
@@ -293,7 +293,7 @@ def print_top_candidates(replay_result: dict, candidates_by_day: dict, top_n: in
         if rejection_reasons:
             print(f"     Rejection Reasons: {', '.join(rejection_reasons)}")
         else:
-            print(f"     Rejection Reasons: (none - admitted)")
+            print("     Rejection Reasons: (none - admitted)")
 
 
 def main():
@@ -384,7 +384,7 @@ def main():
                     if key in metrics:
                         extraction_metrics[key] += metrics[key]
             print(f"  Total candidates with extraction: {total_extraction}")
-            print(f"  Extraction metrics:")
+            print("  Extraction metrics:")
             print(f"    Candidates extracted: {extraction_metrics['candidates_extracted']}")
             print(f"    Candidates merged: {extraction_metrics['candidates_merged']}")
             print(f"    Claims accepted: {extraction_metrics['claims_accepted']}")

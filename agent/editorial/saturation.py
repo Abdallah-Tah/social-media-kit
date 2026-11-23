@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-from .models import DEVELOPMENT_TYPES, Candidate, digest, normalize_title
+from .models import DEVELOPMENT_TYPES, Candidate, digest
 
 KIT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = KIT / "config" / "saturation.yaml"

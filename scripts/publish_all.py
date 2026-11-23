@@ -83,7 +83,7 @@ def main():
             print(f"📝 [DRY RUN] Would publish to blog: {args.title}")
             results["blog"] = "dry_run"
         else:
-            print(f"📝 Publishing to blog...")
+            print("📝 Publishing to blog...")
             result = blog_publish(
                 title=args.title,
                 slug=slug,
@@ -99,7 +99,7 @@ def main():
             print(f"📘 [DRY RUN] Would post to Facebook: {social_text[:100]}...")
             results["facebook"] = "dry_run"
         else:
-            print(f"📘 Posting to Facebook...")
+            print("📘 Posting to Facebook...")
             result = fb_post(social_text)
             results["facebook"] = "posted" if result else "failed"
 
@@ -111,7 +111,7 @@ def main():
             print(f"🐦 [DRY RUN] Would tweet: {x_text}")
             results["x"] = "dry_run"
         else:
-            print(f"🐦 Posting to X...")
+            print("🐦 Posting to X...")
             results["x"] = "posted" if x_posted_ok(x_post(x_text)) else "failed"
 
     # ── LinkedIn ────────────────────────────────────────────────────────────
@@ -120,7 +120,7 @@ def main():
             print(f"💼 [DRY RUN] Would post to LinkedIn: {social_text[:100]}...")
             results["linkedin"] = "dry_run"
         else:
-            print(f"💼 Posting to LinkedIn...")
+            print("💼 Posting to LinkedIn...")
             result = linkedin_post(social_text)
             results["linkedin"] = "posted" if result else "failed"
 

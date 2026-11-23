@@ -637,6 +637,11 @@ def main():
     with open(draft_path, "w", encoding="utf-8") as fh:
         fh.write(body)
     print(f"Saved news draft to {draft_path}")
+    from agent.editorial.verification import intake
+    verification = intake(draft_path, story['title'], 'news', story.get('source_urls') or [])
+    if verification['status'] == 'HELD':
+        print('HELD: ' + ', '.join(x['code'] for x in verification['reasons']))
+        return 0
 
     if "--dry-run" in sys.argv:
         print("=== DRY RUN — no cover, no site publish, no social ===")

@@ -1,8 +1,9 @@
 """Core Content Intelligence Engine orchestration."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from .audience import collect_audience_pain
-from .audience_sources import collect_telegram_signals, collect_website_signals, collect_youtube_signals
 from .config import IntelligenceConfig
 from .content_gap import detect_content_gap, load_existing_content
 from .knowledge import load_knowledge_base

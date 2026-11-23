@@ -47,15 +47,19 @@ TOTAL_POINTS = 100
 # The model is shared with the adapter and lives in models.py. It is imported
 # rather than redefined so the scorer and candidate_adapter cannot drift apart.
 # The dependency is one-way: this module never imports the adapter.
+# PRIMARY_KINDS / Claim / registrable_domain are unused in this file itself —
+# they're re-exported for agent/editorial/__init__.py and tests/test_source_confidence.py,
+# which import them as `SC.PRIMARY_KINDS` etc. The `as`-self alias tells ruff's
+# F401 this is a deliberate re-export, not dead code.
 from .models import (  # noqa: E402
     FIRST_PARTY_KINDS,
-    PRIMARY_KINDS,
     Candidate,
-    Claim,
     SourceRef,
     canonical as _canonical_url,
     parse_timestamp,
-    registrable_domain,
+    PRIMARY_KINDS as PRIMARY_KINDS,
+    Claim as Claim,
+    registrable_domain as registrable_domain,
 )
 
 WARN_MISSING_EVENT_TIME = "missing_event_time"

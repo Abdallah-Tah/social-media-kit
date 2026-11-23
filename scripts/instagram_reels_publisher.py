@@ -66,6 +66,11 @@ def host_video(local_path: str) -> str | None:
 
 
 def publish_reel(video: str, caption: str = "", share_to_feed: bool = True) -> dict | None:
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/instagram_reels_publisher.py:publish_reel')
     ig_user, token = _ig_user(), _ig_token()
     if not ig_user or not token:
         print("❌ IG_USER_ID / IG access token not set — finish IG OAuth first")

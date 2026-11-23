@@ -18,14 +18,9 @@ from typing import Any, Iterable, Sequence
 from urllib.parse import urlparse
 
 from .models import (
-    CLAIM_TYPES,
     DEVELOPMENT_TYPES,
-    PRIMARY_KINDS,
-    FIRST_PARTY_KINDS,
     TRACEABLE,
     UNTRACEABLE,
-    TRACE_UNASSESSED,
-    VERIFIED_INDEPENDENT,
     VERIFIED_VENDOR,
     VERIFIED_UNKNOWN,
     SourceRef,

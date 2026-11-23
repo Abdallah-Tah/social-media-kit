@@ -140,6 +140,11 @@ def _access_token(profile: str = "main"):
 
 
 def upload(args):
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/youtube_shorts_publisher.py:upload')
     video = Path(args.video)
     if not video.exists():
         raise SystemExit(f"video not found: {video}")
@@ -200,7 +205,7 @@ def _set_thumbnail(video_id: str, image_path: str, profile: str = "main"):
         return
     mime = mimetypes.guess_type(str(img))[0] or "image/png"
     r = requests.post(
-        f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set",
+        "https://www.googleapis.com/upload/youtube/v3/thumbnails/set",
         params={"videoId": video_id, "uploadType": "media"},
         headers={"Authorization": f"Bearer {_access_token(profile)}", "Content-Type": mime},
         data=img.read_bytes(), timeout=60,

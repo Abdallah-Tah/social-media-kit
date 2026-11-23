@@ -145,7 +145,7 @@ def run_wizard() -> int:
     print("\n✅ Setup complete!")
     print(f"   • config/agent.yaml         (provider: {provider} / {model})")
     print(f"   • {prof_path.relative_to(CONFIG_DIR.parent)}")
-    print(f"   • config/secrets.env        (add channel keys here)")
+    print("   • config/secrets.env        (add channel keys here)")
     print("\nNext steps:")
     print("   smkit doctor")
     print(f'   smkit run --topic "your first topic" --profile {pname} --dry-run')

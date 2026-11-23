@@ -60,12 +60,13 @@ DEFAULT_ALLOWED_DOMAINS = frozenset({
     "python.org", "rust-lang.org", "golang.org", "nodejs.org", "react.dev",
     "postgresql.org", "mysql.com", "mongodb.com", "redis.io", "docker.com",
     "kubernetes.io", "cloudflare.com", "vercel.com", "netlify.com",
+    "typesafe.ai", "langchain.com", "reflection.ai",
     # Code repositories
-    "github.com", "gitlab.com", "bitbucket.org",
+    "github.com", "github.blog", "gitlab.com", "bitbucket.org",
     # Research
     "arxiv.org", "aclanthology.org", "ieee.org", "acm.org", "nature.com",
     # Documentation
-    "readthedocs.io", "docs.python.org", "developer.mozilla.org",
+    "readthedocs.io", "docs.python.org", "developer.mozilla.org", "docs.typesafe.ai",
     # Independent technical coverage
     "techcrunch.com", "theverge.com", "arstechnica.com", "zdnet.com",
     "infoworld.com", "developer.com", "stackoverflow.blog",

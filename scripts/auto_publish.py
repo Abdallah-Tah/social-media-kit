@@ -175,6 +175,11 @@ def main():
     with open(draft_path, "w", encoding="utf-8") as fh:
         fh.write(body)
     print(f"Saved draft to {draft_path}")
+    from agent.editorial.verification import intake
+    verification = intake(draft_path, title, 'tutorial')
+    if verification['status'] == 'HELD':
+        print('HELD: ' + ', '.join(x['code'] for x in verification['reasons']))
+        return 0
 
     cover = IG.generate_cover(title, branding={"accent_color": "#2563eb"})
     cover_url = (cover or {}).get("url") or (cover or {}).get("path") or ""

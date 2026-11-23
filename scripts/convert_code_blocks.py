@@ -4,7 +4,6 @@
 Useful for blog platforms that don't support fenced code blocks.
 """
 import re
-import sys
 import argparse
 
 

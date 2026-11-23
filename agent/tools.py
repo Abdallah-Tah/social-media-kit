@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import re
 import sys
 from contextlib import redirect_stdout
@@ -528,9 +527,11 @@ class ToolBox:
         DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
         path = DRAFTS_DIR / f"{date.today().isoformat()}_{slug}.md"
         path.write_text(args["markdown"], encoding="utf-8")
+        from .editorial.verification import intake
+        verification = intake(path, title)
         return (
             f"Saved draft to {path} (slug: {slug}, "
-            f"{len(args['markdown'])} chars)."
+            f"{len(args['markdown'])} chars). Evidence status: {verification['status']}."
         )
 
     # ── Publishing ──────────────────────────────────────────────────────

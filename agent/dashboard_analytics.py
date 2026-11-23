@@ -1,8 +1,6 @@
 """Analytics dashboard page and API for smkit."""
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from typing import Any
 
 from .analytics import compute_analytics, export_csv, export_json, save_analytics

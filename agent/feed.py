@@ -17,7 +17,6 @@ import datetime as dt
 import hashlib
 import json
 import os
-import re
 import sys
 import urllib.request
 from dataclasses import dataclass, field
@@ -43,7 +42,6 @@ __all__ = [
     "post_feed",
     "print_feed",
     "save_feed",
-    "source_authority",
 ]
 
 KIT = Path(__file__).resolve().parents[1]

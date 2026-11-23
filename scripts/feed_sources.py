@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import os
-import re
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET

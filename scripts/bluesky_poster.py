@@ -8,7 +8,6 @@ Set BLUESKY_HANDLE and BLUESKY_APP_PASSWORD in secrets.env
 Optionally set BLUESKY_PDS (defaults to https://bsky.social).
 """
 import os
-import sys
 import argparse
 from datetime import datetime, timezone
 
@@ -50,6 +49,11 @@ def _upload_blob(jwt, image_path):
 
 def post(text, image_path=None, alt_text=""):
     """Create a Bluesky post, optionally with one image."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/bluesky_poster.py:post')
     if not HANDLE or not APP_PASSWORD:
         print("❌ BLUESKY_HANDLE / BLUESKY_APP_PASSWORD not set.")
         return None

@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent.feed import FeedItem, build_feed, is_seen, load_profile_with_interests
+from agent.feed import build_feed, is_seen, load_profile_with_interests
 from agent.feed_authority import item_authority
 from agent.feed_clustering import StoryCluster, cluster_items
 from agent.feed_content_hook import ContentBrief, build_brief

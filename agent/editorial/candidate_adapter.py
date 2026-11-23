@@ -27,7 +27,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -38,7 +38,6 @@ if str(KIT / "scripts") not in sys.path:
 from .models import (
     CLAIM_TYPES,
     DEVELOPMENT_TYPES,
-    TRACE_UNASSESSED,
     TRACEABLE,
     UNTRACEABLE,
     VERIFIED_INDEPENDENT,
@@ -58,9 +57,7 @@ from .models import (
     Claim,
     NormalizationError,
     SourceRef,
-    canonical,
     digest,
-    host_of,
     normalize_title,
     parse_timestamp,
     registrable_domain,

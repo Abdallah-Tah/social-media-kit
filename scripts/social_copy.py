@@ -10,7 +10,6 @@ import os
 import re
 import sys
 
-import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import content_formats as CF
@@ -137,6 +136,33 @@ def make_news_social_copy(title, body, url, model="gpt-4o-mini", shape_id=None):
     value = f"This one breaks down {title} and what it means for people actually shipping code."
     return (shape["fallback"].format(value=value)
             + f"\n\nRead it here:\n{url}\n\n#SoftwareDevelopment #TechNews #BuildWithAbdallah")
+
+
+def make_facebook_french_copy(title, body, url, model="gpt-4o-mini"):
+    """Create concise French Facebook copy without introducing new claims.
+
+    Only the verified title is translated. The surrounding text is fixed, so a
+    social-copy model cannot add fresh-looking dates, versions, or benchmarks.
+    """
+    prompt = (
+        "Traduis exactement ce titre d’article technique en français naturel. "
+        "Conserve les noms de produits, langages, versions et acronymes. N’ajoute aucune "
+        "information, date, promesse, explication, ponctuation promotionnelle ou hashtag. "
+        "Dans un contexte éditorial, traduis ‘brief’ par ‘brève’. "
+        "Retourne uniquement le titre traduit, sur une seule ligne.\n\n"
+        f"TITRE : {title}"
+    )
+    translated_title = _generate(prompt, model, temperature=0.1)
+    if translated_title:
+        translated_title = " ".join(translated_title.split()).strip('"“”')
+    if not translated_title or len(translated_title) > 220:
+        translated_title = title
+    return (
+        f"Nouvel article : {translated_title}\n\n"
+        "Je partage une nouvelle analyse sur Build With Abdallah. L’objectif : aller à "
+        "l’essentiel, avec des informations vérifiées et des éléments pratiques.\n\n"
+        f"{url}\n\n#Developpement #Technologie #BuildWithAbdallah"
+    )
 
 
 def make_x_social_copy(title, body, url, model="gpt-4o-mini"):

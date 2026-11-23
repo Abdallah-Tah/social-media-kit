@@ -5,8 +5,6 @@ Post text updates or article shares to LinkedIn using the API.
 Requires LINKEDIN_ACCESS_TOKEN in secrets.env (run linkedin_oauth.py first).
 """
 import os
-import sys
-import json
 import argparse
 import requests
 import linkedin_policy
@@ -121,6 +119,11 @@ def _upload_image(token, author, image_path):
 
 def post_text(text, visibility="PUBLIC", image_path=None, post_kind=None):
     """Post a text (or image) update to LinkedIn."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/linkedin_poster.py:post_text')
     ok, reason = linkedin_policy.allowed(post_kind)
     if not ok:
         print(f"⏸️ {reason}")
@@ -169,7 +172,7 @@ def post_text(text, visibility="PUBLIC", image_path=None, post_kind=None):
     if resp.status_code in (200, 201):
         post_id = resp.headers.get("x-restli-id", "")
         linkedin_policy.mark_posted(post_kind, post_id)
-        print(f"✅ Posted to LinkedIn")
+        print("✅ Posted to LinkedIn")
         return resp.json()
     else:
         print(f"❌ LinkedIn error ({resp.status_code}): {resp.text}")

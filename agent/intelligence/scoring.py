@@ -1,6 +1,8 @@
 """Scoring utilities for the Content Intelligence Engine."""
 from __future__ import annotations
 
+from typing import Any
+
 from .models import AuthorityScores, ContentOpportunity, TrendSignal
 
 

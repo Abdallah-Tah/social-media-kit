@@ -23,6 +23,11 @@ WEBHOOK_AUTH_HEADER = os.environ.get("WEBHOOK_AUTH_HEADER", "")  # e.g. "Bearer 
 
 def post(text, url=None, extra=None):
     """POST a JSON payload to a generic webhook endpoint."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/webhook_poster.py:post')
     target = url or WEBHOOK_URL
     if not target:
         print("❌ WEBHOOK_URL not set (or pass --url).")

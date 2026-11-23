@@ -7,9 +7,10 @@ Uses long-lived Page Access Token from secrets.env.
 Setup: https://developers.facebook.com/
 """
 import os
-import sys
 import json
 import argparse
+import re
+from pathlib import Path
 import requests
 
 # ── Config ────────────────────────────────────────────────────────────────
@@ -36,24 +37,42 @@ def _fb_disabled():
     return True
 
 
-import re as _re
-
-
 def _strip_md(t):
     """Facebook doesn't render markdown — strip it to plain text."""
     if not t:
         return t
-    t = _re.sub(r"\*\*([^*]+)\*\*", r"\1", t)
-    t = _re.sub(r"__([^_]+)__", r"\1", t)
-    t = _re.sub(r"\*([^*\n]+)\*", r"\1", t)
-    t = _re.sub(r"`([^`]+)`", r"\1", t)
-    t = _re.sub(r"^\s{0,3}#{1,6}\s+", "", t, flags=_re.M)
-    t = _re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 \2", t)
+    t = re.sub(r"\*\*([^*]+)\*\*", r"\1", t)
+    t = re.sub(r"__([^_]+)__", r"\1", t)
+    t = re.sub(r"\*([^*\n]+)\*", r"\1", t)
+    t = re.sub(r"`([^`]+)`", r"\1", t)
+    t = re.sub(r"^\s{0,3}#{1,6}\s+", "", t, flags=re.M)
+    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 \2", t)
     return t
 
 
-def post_text(message, link=None):
+def _verified_distribution(path):
+    """Load a browser-backed result that authorizes this exact revision."""
+    record = json.loads(Path(path).read_text(encoding="utf-8"))
+    if (record.get("status") != "LIVE_VERIFIED"
+            or record.get("distribution_allowed") is not True
+            or not re.fullmatch(r"[a-f0-9]{64}", str(record.get("revision_hash", "")))):
+        raise RuntimeError("HELD [FACEBOOK_LIVE_VERIFICATION_REQUIRED]")
+    return record
+
+
+def post_text(message, link=None, live_verification_path=None):
     """Post a text message (with optional link) to the Facebook Page."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    if live_verification_path:
+        verification = _verified_distribution(live_verification_path)
+        verified_url = verification.get("url", "")
+        if link != verified_url or verified_url not in message:
+            raise RuntimeError("HELD [FACEBOOK_VERIFIED_URL_MISSING]")
+    else:
+        require_publication('scripts/fb_poster.py:post_text')
     if _fb_disabled():
         return None
     if not FB_PAGE_TOKEN:
@@ -79,6 +98,11 @@ def post_text(message, link=None):
 
 def post_photo(image_path, caption="", link=None):
     """Post a photo (with optional caption) to the Facebook Page."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/fb_poster.py:post_photo')
     if _fb_disabled():
         return None
     if not FB_PAGE_TOKEN:
@@ -128,6 +152,7 @@ def main():
     parser.add_argument("--link", "-l", help="URL to include")
     parser.add_argument("--image", "-i", help="Image file path")
     parser.add_argument("--delete", "-d", help="Post ID to delete")
+    parser.add_argument("--live-verification", help="LIVE_VERIFIED result authorizing this exact distribution")
     args = parser.parse_args()
 
     if args.delete:
@@ -135,7 +160,7 @@ def main():
     elif args.image:
         post_photo(args.image, caption=args.message or "", link=args.link)
     elif args.message:
-        post_text(args.message, link=args.link)
+        post_text(args.message, link=args.link, live_verification_path=args.live_verification)
     else:
         parser.print_help()
 

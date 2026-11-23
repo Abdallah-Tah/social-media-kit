@@ -3,12 +3,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
-from .newsletter_mining import NewsletterItem, generate_newsletter_report
+from .newsletter_mining import NewsletterItem
 from .models import (
     AudiencePain,
-    ContentGapResult,
     ContentOpportunity,
     ExistingContentItem,
     PerformanceInsight,

@@ -35,12 +35,10 @@ REWRITE_MODES: dict[str, str] = {
 def rewrite_draft(draft_id: str, mode: str) -> dict:
     """Rewrite a draft body with the configured LLM. Returns {ok, body, error}."""
     from .drafts import load_draft
-    from .config import AgentConfig
 
     if mode not in REWRITE_MODES:
         return {"ok": False, "error": f"unknown mode '{mode}'. Valid: {', '.join(REWRITE_MODES)}"}
 
-    from .drafts import load_draft
     draft = load_draft(draft_id)
     if draft is None:
         return {"ok": False, "error": "draft not found"}

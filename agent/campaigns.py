@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .drafts import ContentDraft, create_draft, load_draft, VALID_STATUSES as DRAFT_STATUSES
-from .social_drafts import SocialDraft, save_social_draft, load_social_draft, generate_social_drafts, SUPPORTED_PLATFORMS
+from .drafts import create_draft, load_draft
+from .social_drafts import save_social_draft, load_social_draft, generate_social_drafts, SUPPORTED_PLATFORMS
 
 ROOT = Path(__file__).resolve().parents[1]
 CAMPAIGNS_DIR = ROOT / "content" / "campaigns"

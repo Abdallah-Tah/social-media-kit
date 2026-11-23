@@ -10,7 +10,6 @@ Usage:
 """
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -20,11 +19,6 @@ sys.path.insert(0, str(KIT / "scripts"))
 
 from agent.editorial.orchestrator import (
     MODE_SHADOW,
-    OUTCOME_QUALITY_REJECTED,
-    OUTCOME_READY_IN_SHADOW,
-    OUTCOME_READY_WITH_WARNINGS_HOLD,
-    OUTCOME_REQUIRES_MANUAL_REVIEW,
-    OUTCOME_SKIPPED_NO_CANDIDATE,
     PipelineInput,
     run_pipeline,
 )
@@ -275,7 +269,7 @@ def _print_result(label: str, result):
         if sr.error:
             print(f"  Error:           {sr.error}")
         if sr.evaluations:
-            print(f"  Evaluations:")
+            print("  Evaluations:")
             for ev in sr.evaluations:
                 print(f"    - {ev.get('stage','?')}: {ev.get('candidate_id','?')} → {ev.get('status','?')}"
                       f"{' reasons=' + str(ev.get('rejection_reasons', [])) if ev.get('rejection_reasons') else ''}")
@@ -351,7 +345,7 @@ def main():
                   f"outcome={sr.outcome} | artifact={sr.artifact.get('artifact_type', 'none') if sr.artifact else 'none'}")
 
     # ── Persisted files ────────────────────────────────────────────────────
-    print(f"\n  Persisted files:")
+    print("\n  Persisted files:")
     shadow_dir = KIT / "state" / "editorial" / "shadow"
     if shadow_dir.exists():
         for f in sorted(shadow_dir.glob("pipeline_*.json")):

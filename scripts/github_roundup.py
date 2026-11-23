@@ -31,7 +31,6 @@ load_env()
 sys.path.insert(0, os.path.join(KIT, "scripts"))
 
 import blog_publisher as BP
-import content_formats as CF
 import image_generator as IG
 import social_formatters as SF
 

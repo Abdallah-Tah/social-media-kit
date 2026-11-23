@@ -9,11 +9,10 @@ Supports:
 import argparse
 import json
 import os
-import sys
 import re
 import html
 import time
-from datetime import datetime, date
+from datetime import date
 from urllib.parse import quote_plus, urlparse, parse_qs, unquote
 
 import requests

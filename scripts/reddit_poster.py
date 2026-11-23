@@ -34,6 +34,11 @@ def _token():
 
 def post(title, text="", subreddit=None, url=None):
     """Submit a self post (or link post if `url` is given) to a subreddit."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/reddit_poster.py:post')
     sr = subreddit or SUBREDDIT
     if not (CLIENT_ID and CLIENT_SECRET and USERNAME and PASSWORD):
         print("❌ Reddit credentials not set.")

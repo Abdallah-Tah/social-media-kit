@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from typing import Any
 
 from agent.feed import FeedItem
 from scripts.feed_sources import source_authority

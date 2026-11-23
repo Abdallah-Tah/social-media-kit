@@ -16,14 +16,13 @@ dependencies = [
     "requests-oauthlib>=1.3.1",
     "PyYAML>=6.0",
     "Pillow>=11.0.0",
-    "matplotlib>=3.7.0",
 ]
 
 [project.optional-dependencies]
 # Optional: programmatic registration into an OpenClaw agent.
 openclaw = ["openclaw-sdk>=2026.3"]
 # Development / test tooling.
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.16"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -36,4 +35,22 @@ taco-journal = "agent_journal.cli:main"
 [tool.setuptools]
 packages = ["agent", "agent.intelligence", "agent_journal"]
 include-package-data = true
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+# Bootstrapped minimal: syntax errors + pyflakes correctness checks only (no
+# style/import-sort rules yet — this repo has no prior lint history, so start
+# narrow and widen deliberately rather than dumping thousands of style fixes
+# into one pass).
+select = ["E9", "F"]
+ignore = [
+    # 15 pre-existing unused locals across agent/ and scripts/, several of
+    # which look like half-wired features (e.g. agent/analytics.py's
+    # blog_to_social timing metric) rather than pure dead code — deleting
+    # them needs a human read of intent, not a lint autofix. Tracked as a
+    # follow-up; re-enable once cleared.
+    "F841",
+]
 

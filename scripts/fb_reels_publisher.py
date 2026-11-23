@@ -38,6 +38,11 @@ def _cfg():
 
 def publish_reel(video_path, description="", state="PUBLISHED",
                  page_id=None, token=None, poll=True):
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/fb_reels_publisher.py:publish_reel')
     page_id = page_id or os.environ.get("FB_PAGE_ID", "")
     token = token or os.environ.get("FB_PAGE_TOKEN", "")
     if not page_id or not token:

@@ -15,6 +15,11 @@ DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
 
 def post_message(content, username=None):
     """Post a message to a Discord channel via webhook."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/discord_poster.py:post_message')
     if not DISCORD_WEBHOOK_URL:
         print("❌ DISCORD_WEBHOOK_URL not set.")
         return None

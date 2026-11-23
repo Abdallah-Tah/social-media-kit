@@ -17,6 +17,11 @@ BASE = "https://api.pinterest.com/v5"
 
 def post(title, description="", image_url=None, link=None, board_id=None):
     """Create a Pin (requires a public image URL)."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/pinterest_poster.py:post')
     board = board_id or BOARD_ID
     if not ACCESS_TOKEN or not board:
         print("❌ PINTEREST_ACCESS_TOKEN / PINTEREST_BOARD_ID not set.")

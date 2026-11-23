@@ -82,6 +82,11 @@ def fetch_org_token():
 def post_org(text, image_path=None, title="", description="", token=None, author=None,
              post_kind=None, article_url=""):
     """Publish a UGC share to the LinkedIn organization page."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/linkedin_org_poster.py:post_org')
     ok, reason = linkedin_policy.allowed(post_kind)
     if not ok:
         print(f"⏸️ {reason}")

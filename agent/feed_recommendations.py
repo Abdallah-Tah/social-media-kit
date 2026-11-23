@@ -24,7 +24,6 @@ Not wired into smkit feed yet — independently mergeable.
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Any
 

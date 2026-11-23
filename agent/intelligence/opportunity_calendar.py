@@ -15,7 +15,6 @@ from typing import Any
 
 from .config import IntelligenceConfig
 from .content_gap import load_existing_content
-from .engine import IntelligenceEngine
 from .knowledge import load_knowledge_base
 from .models import AudiencePain, ContentOpportunity
 from .newsletter_mining import NewsletterItem, collect_newsletter_items, score_newsletter_items

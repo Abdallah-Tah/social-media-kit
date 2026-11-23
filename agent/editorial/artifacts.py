@@ -23,12 +23,10 @@ Artifact distinction:
 from __future__ import annotations
 
 import json
-from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
-from .flags import editorial_timezone
 
 KIT = Path(__file__).resolve().parents[2]
 ARTIFACT_DIR = KIT / "content" / "feed" / "intelligence"

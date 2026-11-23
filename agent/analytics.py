@@ -225,7 +225,7 @@ def _timing_metrics(drafts: list[dict[str, Any]], socials: list[dict[str, Any]])
     draft_to_approval: list[tuple[str, str]] = []
     approval_to_publish: list[tuple[str, str]] = []
     blog_to_social: list[tuple[str, str]] = []
-    scheduled_immediate: {"scheduled": 0, "immediate": 0} = {"scheduled": 0, "immediate": 0}
+    scheduled_immediate: dict[str, int] = {"scheduled": 0, "immediate": 0}
 
     for d in drafts:
         created = d.get("created_at")

@@ -4,7 +4,6 @@
 Customize colors, text, and sizes via command-line arguments.
 """
 import argparse
-import math
 import os
 
 from PIL import Image, ImageDraw, ImageFont

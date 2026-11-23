@@ -47,6 +47,11 @@ def publish_article(title, slug, content, excerpt="", category_id=None,
                     tags=None, publish=True, featured=False,
                     meta_title="", meta_description="", cover_image_url=""):
     """Publish an article to the blog."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/blog_publisher.py:publish_article')
     api_url, api_token = load_credentials()
 
     if not api_url or not api_token:

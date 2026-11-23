@@ -20,20 +20,11 @@ import datetime as dt
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable
 
 from .orchestrator import (
     MODE_REPLAY,
-    OUTCOME_READY_IN_SHADOW,
-    OUTCOME_READY_WITH_WARNINGS_HOLD,
-    OUTCOME_REQUIRES_MANUAL_REVIEW,
-    OUTCOME_QUALITY_REJECTED,
-    OUTCOME_SKIPPED_NO_CANDIDATE,
-    OUTCOME_DRAFT_GENERATION_FAILED,
-    OUTCOME_INVALID_CONFIGURATION,
-    OUTCOME_PIPELINE_FAILED,
     PipelineInput,
-    PipelineResult,
     SlotResult,
     run_pipeline,
     _default_draft_builder,

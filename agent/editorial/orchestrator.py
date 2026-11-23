@@ -40,9 +40,9 @@ from __future__ import annotations
 import datetime as dt
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any, Callable, Sequence
 
 KIT = Path(__file__).resolve().parents[2]
 if str(KIT / "scripts") not in sys.path:
@@ -437,7 +437,7 @@ def _run_slot(
         source_confidence as SC,
     )
     from .candidate_adapter import normalize_candidate
-    from .slots import SlotConfig, load_slots
+    from .slots import load_slots
 
     editorial_day = _editorial_day_for(date_str, editorial_timezone())
     slot_id = slot.slot_id

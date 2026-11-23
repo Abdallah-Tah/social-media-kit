@@ -309,7 +309,6 @@ def _execute_job(job_id: str, dry_run: bool) -> dict[str, Any]:
 def _job_feed_run(dry_run: bool) -> dict[str, Any]:
     """Fetch Google News + HN + Reddit and save to content/feed/."""
     import sys
-    from pathlib import Path
     scripts_dir = str(ROOT / "scripts")
     if scripts_dir not in sys.path:
         sys.path.insert(0, scripts_dir)

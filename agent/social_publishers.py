@@ -197,6 +197,12 @@ SUPPORTED_PLATFORMS = set(_PLATFORM_HANDLERS.keys())
 
 def publish(platform: str, draft: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
     """Publish a single social draft to the given platform."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    if not dry_run and platform != 'newsletter':
+        require_publication('agent/social_publishers.py:publish')
     _load_env_from_secrets()
     platform = platform.lower().strip()
     handler = _PLATFORM_HANDLERS.get(platform)

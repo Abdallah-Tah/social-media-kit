@@ -19,6 +19,11 @@ SLACK_DEFAULT_CHANNEL = os.environ.get("SLACK_CHANNEL", "")
 
 def post_message(text, channel=None, blocks=None):
     """Post a message to Slack. Prefers webhook, falls back to bot token."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/slack_poster.py:post_message')
     # ── Incoming webhook ────────────────────────────────────────────────
     if SLACK_WEBHOOK_URL:
         payload = {"text": text}

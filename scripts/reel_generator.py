@@ -12,7 +12,6 @@ Standalone:
 import os
 import sys
 import json
-import math
 import subprocess
 import tempfile
 import argparse

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
@@ -140,7 +140,7 @@ def main():
     for _, _, sr in all_slot_results:
         outcome_counts[sr.outcome] += 1
 
-    print(f"\n  1. SLOT FILL RATE")
+    print("\n  1. SLOT FILL RATE")
     print(f"     Total slots:              {len(all_slot_results)}")
     print(f"     ready_in_shadow:          {outcome_counts.get(OUTCOME_READY_IN_SHADOW, 0)}")
     print(f"     ready_with_warnings_hold: {outcome_counts.get(OUTCOME_READY_WITH_WARNINGS_HOLD, 0)}")
@@ -156,7 +156,7 @@ def main():
     print(f"     Fill rate (ready/total):  {fill_rate:.1f}%")
 
     # 2. Candidate funnel
-    print(f"\n  2. CANDIDATE FUNNEL")
+    print("\n  2. CANDIDATE FUNNEL")
     print(f"     Candidates received:      {total_candidates}")
     # Count evaluations from slot results
     normalized_count = 0
@@ -197,17 +197,17 @@ def main():
     eq_scores = [sr.editorial_quality for _, _, sr in all_slot_results
                  if sr.editorial_quality is not None]
 
-    print(f"\n  3. QUALITY METRICS")
+    print("\n  3. QUALITY METRICS")
     if sc_scores:
         print(f"     Source confidence: avg={sum(sc_scores)/len(sc_scores):.1f}, "
               f"min={min(sc_scores)}, max={max(sc_scores)}, n={len(sc_scores)}")
     else:
-        print(f"     Source confidence: (no data)")
+        print("     Source confidence: (no data)")
     if eq_scores:
         print(f"     Editorial quality: avg={sum(eq_scores)/len(eq_scores):.1f}, "
               f"min={min(eq_scores)}, max={max(eq_scores)}, n={len(eq_scores)}")
     else:
-        print(f"     Editorial quality: (no data)")
+        print("     Editorial quality: (no data)")
 
     # Hard failures and warnings
     all_reason_codes = Counter()
@@ -219,16 +219,16 @@ def main():
             all_warnings[w] += 1
 
     if all_reason_codes:
-        print(f"     Reason codes:")
+        print("     Reason codes:")
         for code, count in all_reason_codes.most_common():
             print(f"       {code}: {count}")
     if all_warnings:
-        print(f"     Warnings:")
+        print("     Warnings:")
         for code, count in all_warnings.most_common():
             print(f"       {code}: {count}")
 
     # 4. Saturation metrics
-    print(f"\n  4. SATURATION METRICS")
+    print("\n  4. SATURATION METRICS")
     saturation_rejections = sum(1 for _, _, sr in all_slot_results
                                 for ev in sr.evaluations
                                 if ev.get("stage") == "admission"
@@ -237,20 +237,20 @@ def main():
     print(f"     Saturation rejections:    {saturation_rejections}")
 
     # 5. Editorial diversity
-    print(f"\n  5. EDITORIAL DIVERSITY")
+    print("\n  5. EDITORIAL DIVERSITY")
     format_counts = Counter()
     entity_counts = Counter()
     for _, _, sr in all_slot_results:
         if sr.format_id:
             format_counts[sr.format_id] += 1
     if format_counts:
-        print(f"     Formats selected:")
+        print("     Formats selected:")
         for fmt, count in format_counts.most_common():
             print(f"       {fmt}: {count}")
 
     # 6. Source relationship metrics
-    print(f"\n  6. SOURCE RELATIONSHIP METRICS")
-    print(f"     (Derived from admission evaluations)")
+    print("\n  6. SOURCE RELATIONSHIP METRICS")
+    print("     (Derived from admission evaluations)")
     relationship_unknown = 0
     for _, _, sr in all_slot_results:
         for ev in sr.evaluations:
@@ -259,7 +259,7 @@ def main():
     print(f"     relationship_unknown:     {relationship_unknown}")
 
     # 7. Content-volume assessment
-    print(f"\n  7. CONTENT-VOLUME ASSESSMENT")
+    print("\n  7. CONTENT-VOLUME ASSESSMENT")
     ready = outcome_counts.get(OUTCOME_READY_IN_SHADOW, 0)
     held = outcome_counts.get(OUTCOME_READY_WITH_WARNINGS_HOLD, 0)
     review = outcome_counts.get(OUTCOME_REQUIRES_MANUAL_REVIEW, 0)
@@ -269,11 +269,11 @@ def main():
     print(f"     Manual review:            {review}/21 slots")
     print(f"     Skipped (no candidate):   {skipped}/21 slots")
     if ready <= 3:
-        print(f"     Assessment: TOO LITTLE — most slots lack admissible candidates")
+        print("     Assessment: TOO LITTLE — most slots lack admissible candidates")
     elif ready <= 10:
-        print(f"     Assessment: APPROPRIATE — selective but consistent output")
+        print("     Assessment: APPROPRIATE — selective but consistent output")
     else:
-        print(f"     Assessment: HIGH VOLUME — review quality thresholds")
+        print("     Assessment: HIGH VOLUME — review quality thresholds")
 
     # ── Representative examples ────────────────────────────────────────────
     print()

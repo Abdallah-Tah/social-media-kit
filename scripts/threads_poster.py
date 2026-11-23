@@ -9,7 +9,6 @@ Get them at https://developers.facebook.com/ (Threads API product).
 Image posts require a PUBLIC image URL (Threads fetches it server-side).
 """
 import os
-import sys
 import time
 import argparse
 
@@ -24,6 +23,11 @@ THREADS_LIMIT = 500
 
 def post(text, image_url=None):
     """Publish a Threads post (text, or image+caption via a public URL)."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/threads_poster.py:post')
     if not THREADS_USER_ID or not THREADS_ACCESS_TOKEN:
         print("❌ THREADS_USER_ID / THREADS_ACCESS_TOKEN not set.")
         return None

@@ -29,8 +29,7 @@ in production calls it while EDITORIAL_SLOTS_ENABLED is false.
 from __future__ import annotations
 
 import datetime as dt
-from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from .models import DEVELOPMENT_TYPES, Candidate
 

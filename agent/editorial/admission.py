@@ -27,9 +27,7 @@ Guarantees:
 from __future__ import annotations
 
 import datetime as dt
-import json
 import sys
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
@@ -41,9 +39,6 @@ if str(KIT / "scripts") not in sys.path:
 from .models import (
     DEVELOPMENT_TYPES,
     Candidate,
-    Claim,
-    NormalizationError,
-    SourceRef,
 )
 from .source_relationships import (
     RelationshipConfig,
@@ -62,16 +57,13 @@ from .saturation import (
     SaturationResult,
     evaluate_saturation,
     STATUS_REJECT,
-    STATUS_WARNING,
     STATUS_CLEAR,
-    THEME_UNKNOWN,
 )
 from .slots import (
-    ContentType,
     Slot,
     SlotConfig,
 )
-from .flags import editorial_shadow_mode, editorial_slots_enabled
+from .flags import editorial_slots_enabled
 
 RESULT_VERSION = 1
 

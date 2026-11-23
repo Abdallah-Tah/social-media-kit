@@ -38,6 +38,11 @@ def _upload_media(image_path):
 
 def post_status(text, visibility="public", image_path=None):
     """Post a status to Mastodon, optionally with an image."""
+    try:
+        from scripts.publication_guard import require_publication
+    except ModuleNotFoundError:
+        from publication_guard import require_publication
+    require_publication('scripts/mastodon_poster.py:post_status')
     if not MASTODON_BASE_URL or not MASTODON_ACCESS_TOKEN:
         print("❌ MASTODON_BASE_URL / MASTODON_ACCESS_TOKEN not set.")
         return None

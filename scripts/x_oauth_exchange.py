@@ -16,7 +16,6 @@ import argparse
 import webbrowser
 from urllib.parse import parse_qs
 
-import requests
 from requests_oauthlib import OAuth1Session
 
 # ── Config ────────────────────────────────────────────────────────────────
@@ -69,7 +68,7 @@ def step1_request_token(consumer_key, consumer_secret):
 def step2_authorize(oauth_token):
     """Step 2: Open browser for authorization."""
     url = f"{AUTHORIZE_URL}?oauth_token={oauth_token}"
-    print(f"\n📱 Opening browser for X authorization...")
+    print("\n📱 Opening browser for X authorization...")
     print(f"If browser doesn't open, visit:\n{url}\n")
     webbrowser.open(url)
 

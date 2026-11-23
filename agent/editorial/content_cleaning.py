@@ -86,6 +86,8 @@ def _remove_boilerplate(soup: "BeautifulSoup") -> None:
         for el in soup.find_all(tag_name):
             el.decompose()
     for el in soup.find_all(attrs={"role": True}):
+        if el.attrs is None:
+            continue
         if str(el.get("role", "")).lower() in _BOILERPLATE_ROLES:
             el.decompose()
     for el in soup.find_all(True):
