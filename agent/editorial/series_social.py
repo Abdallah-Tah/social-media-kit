@@ -60,9 +60,20 @@ def reviewed_copy(title, body):
             'No generic announcements, hype, Markdown, links or placeholders. A link is appended by code. '
             'Match the editorial care of the French reference, varying wording for the actual lesson.'
         )
-        copy = complete([{'role': 'system', 'content': instructions},
-                         {'role': 'user', 'content': json.dumps({
-                             'title': title, 'article': body, 'reference': reference})}])
+        messages = [{'role': 'system', 'content': instructions},
+                    {'role': 'user', 'content': json.dumps({
+                        'title': title, 'article': body, 'reference': reference})}]
+        copy = complete(messages)
+        try:
+            validate_copy(copy)
+        except DeliveryHeld as error:
+            copy = complete(messages + [
+                {'role': 'assistant', 'content': json.dumps(copy)},
+                {'role': 'user', 'content': 'Revise the posts to satisfy the required format. '
+                 'The validator reported ' + str(error) +
+                 '. Count words carefully. Each post needs 140–300 words, at most 2600 characters, '
+                 'three numbered steps and a question. Preserve factual support from the article.'},
+            ])
         if not isinstance(copy, dict):
             raise DeliveryHeld('SERIES_SOCIAL_FORMAT_INVALID')
         # Preserve the owner's reviewed French wording for the authored first chapter.
