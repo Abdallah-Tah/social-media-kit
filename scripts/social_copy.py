@@ -144,6 +144,15 @@ def make_facebook_french_copy(title, body, url, model="gpt-4o-mini"):
     Only the verified title is translated. The surrounding text is fixed, so a
     social-copy model cannot add fresh-looking dates, versions, or benchmarks.
     """
+    from pathlib import Path
+    series = Path(__file__).resolve().parents[1] / "content" / "series"
+    first_chapter = "Ship Your First AI-Built App, Part 1: Define the app before you prompt the coding agent"
+    if title.strip() == first_chapter:
+        _, _, seed_body = (series / "part-01.md").read_text(encoding="utf-8").partition("\n")
+        if body.strip() != seed_body.strip():
+            raise ValueError("FACEBOOK_REVIEWED_COPY_ARTICLE_CHANGED")
+        return (series / "part-01.facebook.fr.txt").read_text(encoding="utf-8").strip().replace("{url}", url)
+
     prompt = (
         "Traduis exactement ce titre d’article technique en français naturel. "
         "Conserve les noms de produits, langages, versions et acronymes. N’ajoute aucune "

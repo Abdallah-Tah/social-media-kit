@@ -1,0 +1,27 @@
+Créer sa première application avec l’IA — épisode 1
+
+Avant d’ouvrir votre assistant de programmation, prenez le temps de préciser ce que votre application doit permettre de faire.
+
+Imaginons un petit local de prêt de matériel. Une personne arrive pour emprunter un micro. L’application doit répondre à trois questions simples.
+
+Le micro est-il disponible ? Qui l’a emprunté ? A-t-il été rendu ?
+
+Pour cette première version, on peut commencer avec une liste de matériel, un nom d’emprunteur et une action pour enregistrer le retour.
+
+À vous d’essayer.
+
+1. Choisissez une tâche concrète que vous avez effectuée cette semaine. Repérez le moment où vous avez dû chercher une information ou demander de l’aide.
+
+2. Décrivez la première version en quelques lignes. Qui l’utilise ? Que doit pouvoir faire cette personne ? Quelles fonctionnalités peuvent attendre ?
+
+3. Écrivez trois vérifications. Dans notre exemple, le prêt doit rester enregistré après avoir actualisé la page, un nom vide doit empêcher l’emprunt, et le retour doit remettre le micro à disposition.
+
+Vous aurez ainsi une demande précise à donner à l’IA et des critères pour vérifier son travail.
+
+Quelle fonctionnalité pourriez-vous remettre à plus tard pour réussir votre première démonstration ?
+
+Le chapitre complet, avec un exemple de fiche projet, est sur Build With Abdallah.
+
+{url}
+
+#IntelligenceArtificielle #Developpement #BuildWithAbdallah
