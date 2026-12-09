@@ -298,6 +298,14 @@ def publish_and_distribute(record: dict, path: Path, directory: Path, browser_py
         save(path, record)
     if not record.get("telegram_distributed") or not record.get("facebook_distributed"):
         fail("APPROVED_DISTRIBUTION_INCOMPLETE")
+    if record.get('linkedin_member_id') and not record.get('linkedin_post_id'):
+        from agent.editorial.linkedin import distribute_article
+        draft = json.loads((directory / 'draft.json').read_text())
+        live = json.loads(live_path.read_text())
+        receipt = distribute_article(draft, live, publication, record['linkedin_member_id'],
+                                     ROOT / 'state/linkedin-distribution')
+        record['linkedin_post_id'] = receipt['id']
+        save(path, record)
     record["status"] = "DISTRIBUTED"
     record["completed_at"] = iso(now())
     save(path, record)

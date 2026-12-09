@@ -42,6 +42,13 @@ def notify_owner(record,path):
     progress={'complete':complete,'website':publication['id'],
         'telegram':record.get('telegram_distributed') is True,
         'facebook':record.get('facebook_distributed') is True}
+    linkedin_line = ''
+    if record.get('linkedin_member_id'):
+        linkedin_id = record.get('linkedin_post_id', '')
+        progress['linkedin'] = linkedin_id
+        linkedin_line = '\nLinkedIn: not confirmed'
+        if re.fullmatch(r'urn:li:(?:ugcPost|share):[0-9]+', linkedin_id):
+            linkedin_line = '\nLinkedIn: published\nhttps://www.linkedin.com/feed/update/' + linkedin_id
     phase=hashlib.sha256(json.dumps(progress,sort_keys=True).encode()).hexdigest()[:16]
     title=str(publication['title']).replace('\n',' ')[:500]
     facebook_id=record.get('facebook_post_id','')
@@ -51,6 +58,7 @@ def notify_owner(record,path):
     text=(('SMKit posted automatically' if complete else 'SMKit partially published — held')
         +f'\n\n{title}\n\nWebsite: https://www.buildwithabdallah.com/tutorials/{slug}'
         +'\nFacebook: '+('published'+facebook_link if progress['facebook'] else 'not confirmed')
+        +linkedin_line
         +'\nTelegram channel: '+('posted' if progress['telegram'] else 'not confirmed')
         +'\nVerification: '+('all publication gates passed' if complete else 'incomplete; no new release until resolved')
         +f'\n\nRelease: {revision[:12]}'

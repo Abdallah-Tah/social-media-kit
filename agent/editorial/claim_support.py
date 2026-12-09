@@ -18,6 +18,13 @@ from .evidence_retrieval import DEFAULT_ALLOWED_DOMAINS
 from .verification import content_hash, evaluate, valid_url
 
 
+DAN_KOE_ESSAY = 'https://letters.thedankoe.com/p/how-to-fix-your-entire-life-in-1'
+SERIES_REFERENCE_URLS = frozenset({
+    DAN_KOE_ESSAY,
+    'https://martinfowler.com/bliki/GivenWhenThen.html',
+})
+
+
 def normalized(value):
     return re.sub(r'\s+', ' ', value).strip()
 
@@ -27,7 +34,9 @@ def fetch_snapshot(url):
     if not valid_url(url):
         raise ValueError('SOURCE_URL_INVALID')
     host = urlsplit(url).hostname
-    if urlsplit(url).port not in (None,443) or not any(host == h or host.endswith('.'+h) for h in DEFAULT_ALLOWED_DOMAINS):
+    if urlsplit(url).port not in (None,443) or not (
+        url in SERIES_REFERENCE_URLS or any(host == h or host.endswith('.'+h) for h in DEFAULT_ALLOWED_DOMAINS)
+    ):
         raise ValueError('SOURCE_DOMAIN_NOT_ALLOWED')
     addresses = socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)
     if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
@@ -45,6 +54,11 @@ def fetch_snapshot(url):
                 if size>500000: raise ValueError('SOURCE_TOO_LARGE')
                 chunks.append(chunk)
     raw=b''.join(chunks).decode('utf-8',errors='replace')
+    if url == DAN_KOE_ESSAY:
+        from bs4 import BeautifulSoup
+        # The newsletter template wraps the public article in subscription chrome.
+        article = BeautifulSoup(raw, 'lxml').select_one('article .body.markup')
+        raw = str(article) if article is not None else ''
     text = clean_article_text(raw,source_url=url)['clean_text']
     if len(text)<100: raise ValueError('SOURCE_TEXT_INSUFFICIENT')
     return {'url':url,'text':text[:30000], 'fetched_at':dt.datetime.now(dt.timezone.utc).isoformat(),

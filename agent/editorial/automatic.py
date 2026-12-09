@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -33,6 +34,12 @@ def load_policy():
             or policy.get('facebook_page_id')!='1101440786392389'
             or not policy.get('telegram_destination')):
         raise ValueError('AUTOMATIC_POLICY_SCOPE_INVALID')
+    if 'linkedin_member_id' in policy:
+        member_id = policy['linkedin_member_id']
+        if not isinstance(member_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]+', member_id):
+            raise ValueError('AUTOMATIC_LINKEDIN_MEMBER_INVALID')
+    if 'beginner_series' in policy and not isinstance(policy['beginner_series'], bool):
+        raise ValueError('AUTOMATIC_SERIES_SETTING_INVALID')
     return policy
 
 
@@ -92,7 +99,13 @@ def preflight(policy=None,now=None):
         if record.get('status') in {'APPROVED','PUBLISHED_PENDING_LIVE_VERIFICATION','LIVE_VERIFIED'}:
             return {'status':'LEGACY_RELEASE_RECONCILIATION_REQUIRED','request_id':request_id}
     if historical_daily_revision(day,policy) or (state_root()/'budget'/f'{day}.json').exists(): return {'status':'DAILY_LIMIT','editorial_day':day}
-    return {'status':'READY','editorial_day':day}
+    status = {'status':'READY','editorial_day':day}
+    if policy.get('beginner_series'):
+        from .series import next_lesson
+        lesson = next_lesson(state_root())
+        if lesson is not None:
+            status['series_lesson'] = lesson
+    return status
 
 
 def check_destinations(policy):
@@ -106,6 +119,9 @@ def check_destinations(policy):
         raise ValueError('AUTOMATIC_FACEBOOK_PAGE_MISMATCH')
     if str(_chat_id())!=str(policy['telegram_destination']):
         raise ValueError('AUTOMATIC_TELEGRAM_DESTINATION_MISMATCH')
+    if policy.get('linkedin_member_id'):
+        from .linkedin import member_credentials
+        member_credentials(policy['linkedin_member_id'])
 
 
 def automatic_release(directory):
@@ -129,6 +145,9 @@ def automatic_release(directory):
         if record is None:
             available=preflight(policy)
             if available['status']!='READY': return available
+            lesson = available.get('series_lesson')
+            if lesson and draft['title'].strip() != lesson[1]:
+                raise ValueError('AUTOMATIC_SERIES_CHAPTER_MISMATCH')
             validate_release(directory,fresh=True)
             reviewed=timestamp(result['claim_review'].get('reviewed_at'))
             age=dt.datetime.now(dt.timezone.utc)-reviewed if reviewed else None
@@ -139,6 +158,10 @@ def automatic_release(directory):
                 'result_directory':str(directory.relative_to(Path(ROOT).resolve())),
                 'artifact_hashes':{name:hashlib.sha256((directory/name).read_bytes()).hexdigest()
                     for name in ('draft.json','result.json','evidence.json')}}
+            if lesson:
+                record['series_chapter'] = lesson[0]
+            if policy.get('linkedin_member_id'):
+                record['linkedin_member_id'] = policy['linkedin_member_id']
             # Journal before any public action; no forged Telegram approval.
             save_json(path,record)
         if record['result_directory']!=str(directory.relative_to(Path(ROOT).resolve())):
