@@ -55,6 +55,7 @@ def reviewed_copy(title, body):
             'steps (1. 2. 3. on separate lines), an observable way to check the result, and a practical '
             'reflection question. Explain unfamiliar terms. Use 140–300 words and at most 2600 '
             'characters per platform. Keep paragraphs short. Include the chapter number. '
+            'LinkedIn must use Part followed by the number, matching the article title exactly. '
             'Preserve the article facts, sample inputs, and limitations. Label imaginary examples. '
             'Never invent personal experience, results, guarantees, dates, technical claims or features. '
             'No generic announcements, hype, Markdown, links or placeholders. A link is appended by code. '
@@ -91,7 +92,9 @@ def reviewed_copy(title, body):
              'success criteria or mismatched chapter numbers. Facebook must use natural French and '
              'LinkedIn professional English. Professional means clear, respectful, specific and '
              'free of hype; conversational teaching with vous is professional. French épisode 1 '
-             'is a correct translation of Part 1. Referring to the full linked chapter does not '
+             'and English Chapter 1 both refer to the same lesson as Part 1. Assess numbering '
+             'by its numeric value and subject, not the word used for a lesson. '
+             'Referring to the full linked chapter does not '
              'mean the entire course is complete. Return JSON with facebook and linkedin objects. Each '
              'object must contain these boolean checks: ' + ', '.join(criteria) +
              '. Use true only when the post satisfies the criterion. Include an issues array per platform '
