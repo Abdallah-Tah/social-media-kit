@@ -89,9 +89,14 @@ def reviewed_copy(title, body):
              'posts with the entire article. Reject unsupported facts or promises, invented experience, '
              'stiff French, generic filler, missing concrete examples, unclear steps, absent observable '
              'success criteria or mismatched chapter numbers. Facebook must use natural French and '
-             'LinkedIn professional English. Return JSON with facebook and linkedin objects. Each '
+             'LinkedIn professional English. Professional means clear, respectful, specific and '
+             'free of hype; conversational teaching with vous is professional. French épisode 1 '
+             'is a correct translation of Part 1. Referring to the full linked chapter does not '
+             'mean the entire course is complete. Return JSON with facebook and linkedin objects. Each '
              'object must contain these boolean checks: ' + ', '.join(criteria) +
-             '. Use true only when the post satisfies the criterion. Include an issues array per platform.'},
+             '. Use true only when the post satisfies the criterion. Include an issues array per platform '
+             'containing only actual defects with specific offending text and required corrections. '
+             'Use an empty issues array when all checks pass. Positive observations are not issues.'},
             {'role': 'user', 'content': json.dumps({'title': title, 'article': body, 'posts': copy})},
         ])
         if not isinstance(verdict, dict):
