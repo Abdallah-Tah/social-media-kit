@@ -243,6 +243,10 @@ def run_checked(command: list[str], reason: str) -> str:
 
 
 def publish_and_distribute(record: dict, path: Path, directory: Path, browser_python=None) -> dict:
+    from agent.editorial.series_social import is_series, reviewed_copy
+    draft = json.loads((directory / 'draft.json').read_text())
+    if is_series(draft['title']):
+        reviewed_copy(draft['title'], draft['body'])
     if not record.get("publication"):
         output = run_checked([
             sys.executable, str(ROOT / "scripts" / "controlled_release.py"),

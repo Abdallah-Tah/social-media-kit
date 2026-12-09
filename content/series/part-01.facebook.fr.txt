@@ -1,4 +1,4 @@
-Créer sa première application avec l’IA — épisode 1
+Créer votre première application avec l’IA — épisode 1
 
 Avant d’ouvrir votre assistant de programmation, prenez le temps de préciser ce que votre application doit permettre de faire.
 

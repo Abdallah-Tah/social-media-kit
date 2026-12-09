@@ -31,6 +31,9 @@ def member_credentials(member_id):
 
 def article_commentary(title, body, url):
     """Give readers the verified takeaway and a next step in the feed itself."""
+    from .series_social import is_series, social_post
+    if is_series(title):
+        return social_post(title, body, url, 'linkedin')
     article = BeautifulSoup(MarkdownIt().render(body), 'html.parser')
     paragraphs = [title]
     included = set()
